@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "if command -v coolhand >/dev/null 2>&1 && coolhand help inbox >/dev/null 2>&1; then coolhand inbox --repo-auto --hook-output claude 2>/dev/null; fi; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -14,7 +14,8 @@ description: |
   optimizations without acting on them (use coolhand search-optimizations), or
   for writing or editing optimizations.
 user_invocable: true
-version: 0.1.0
+argument-hint: "[optimization id]"
+version: 0.2.0
 ---
 
 # Coolhand Triage (evaluate, implement or dismiss optimizations)
@@ -24,7 +25,15 @@ Coolhand proposes optimizations for the AI features a team runs. This skill lets
 - **Triage a batch** only reads code and records decisions on the optimizations (assigning, dismissing, and completing stale ones that are already done). Use it when the user wants a quick pass over what is waiting.
 - **Implement one** changes the code and opens a pull request. Use it when the user names an optimization, or after a triage pass when they pick one.
 
-If the user's request does not say which, ask which one they want before doing anything. Inside a Paperclip task (see below) take the mode from the task text, and if it does not say, run Triage a batch.
+A line at the start of a session saying Coolhand optimizations apply to this repository is only a prompt to offer this skill. Do not start either mode from it until the user agrees.
+
+Arguments to the slash command: `$ARGUMENTS`. When the user typed `/coolhand-triage` (or `/coolhand:coolhand-triage`), they pick the mode:
+
+- **Nothing after the command:** run Triage a batch for this repository.
+- **One optimization id** (the id as `triage-optimizations` and `get-optimization` print it): run Implement one for that optimization.
+- **Anything else:** treat it as the user's request.
+
+If the skill was loaded some other way (the user asked in their own words, or a session-start line), take the mode from what the user said, and if it does not say which, ask which one they want before doing anything. Inside a Paperclip task (see below) take the mode from the task text, and if it does not say, run Triage a batch.
 
 An **assignment** is a note on the optimization: who said they would work on it, when, and where (`work_item_url`). It is not a lock and not a status. The optimization stays `proposed`, anyone can take it over, and an assignment older than 7 days with no resolution is marked `stale`.
 
