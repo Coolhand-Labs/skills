@@ -125,13 +125,13 @@ Summarize in a few lines: the path chosen, what is ready, what the user still ha
 
 Do not run Phases A–G or invoke `self-hosted-feedback` from Setup mode; both need an approved strategy from the planner.
 
-**Offer the triage nudge (optional; Claude Code only).** After the hand-off, ask once whether the user wants developers on this repository to be told when Coolhand optimizations apply to it:
+**Offer the triage nudge (optional; Claude Code only).** Skip this if the user is not using Claude Code. After the hand-off, ask once whether the user wants developers on this repository to be told when Coolhand optimizations apply to it:
 
-> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there are none, when a developer has no key, or when they are offline. Turn it on for this repo?"
+> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there are none, when a developer has no key, or when they are offline. To check, it sends this repository's git remote address (credentials removed) to Coolhand at each session start. Turn it on for this repo?"
 
 If the user declines, stop. If they accept:
 
-1. The line comes from a `SessionStart` hook that ships in the `coolhand` plugin; the `skills` CLI install does not carry hooks. If the user installed with `skills add`, tell them they need the plugin (`/plugin marketplace add Coolhand-Labs/skills`, then `/plugin install coolhand@coolhand-labs`) for the nudge.
+1. The line comes from a `SessionStart` hook that ships in the `coolhand` plugin; the `skills` CLI install does not carry hooks. If the user installed with `skills add`, tell them the nudge needs the plugin instead; step 2 installs it for the repository, and step 4 is the user-level alternative. Having both copies loads the same skills twice, so suggest removing the `skills add` copy.
 2. To turn it on for everyone who works on the repository, add the plugin to the repo's checked-in `.claude/settings.json`. Merge into the existing file, never replace it, show the user the change and get approval before writing:
 
    ```json

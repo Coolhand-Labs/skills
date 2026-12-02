@@ -42,7 +42,7 @@ The production path is a readiness check. It does not install SDKs, write databa
 2. **Asks which path you want.** Managed sends your logs and feedback to coolhandlabs.com. Self-hosted sends them to endpoints on your own backend.
 3. **Shows a checklist.** Each item is marked found, missing or not needed, with what creates it.
 4. **Gets missing keys, with your approval.**
-5. **Hands off** to `/feedback-collection`, which scans your code for LLM calls, proposes a feedback strategy for your approval, and then sets everything up. It then offers the optional session nudge.
+5. **Hands off** to `/feedback-collection`, which scans your code for LLM calls, proposes a feedback strategy for your approval, and then sets everything up. `/coolhand-setup` then offers the optional session nudge.
 
 You can skip the question by passing the path: `/coolhand-setup managed` or `/coolhand-setup self-hosted`.
 
@@ -52,7 +52,7 @@ You can skip the question by passing the path: `/coolhand-setup managed` or `/co
 
 Coolhand proposes optimizations for the AI features your team runs. `/coolhand-triage` (`/coolhand:coolhand-triage` in the plugin) lets your coding agent go through the ones that apply to the repository it has open: assign the ones worth doing, implement one as a pull request, or dismiss the rest with a reason. With no argument it triages the batch for the repository; `/coolhand-triage <optimization id>` implements that one. It never merges a pull request or pushes to your default branch.
 
-The plugin can also tell you about them. When a Claude Code session starts in a repository that has open optimizations, it adds one line of context pointing at `/coolhand-triage`. It shows nothing when there are none, when you have no key, or when you are offline, and it never shows an error.
+The plugin can also tell Claude about them. When a Claude Code session starts in a repository that has open optimizations, it adds one line of context pointing at `/coolhand-triage`, which Claude then offers. To look up the optimizations it sends the repository's git remote address (credentials removed) to Coolhand, in every repository you open if you install at user level. It also runs in non-interactive `claude -p` sessions in a repository that enables the plugin. It is designed to show nothing, and no error, when there are none, when you have no key, or when you are offline; it is capped at 10 seconds.
 
 What each developer needs: the plugin installed (the `skills add` install carries skills but not hooks), the `coolhand` CLI (`npm install -g coolhand-cli@latest`), and their own private key (`coolhand login --scope private`, approved in the browser). The key is never put in a hook or in a file you commit.
 
