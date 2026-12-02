@@ -23,10 +23,10 @@ version: 0.1.0
 
 Coolhand proposes optimizations for the AI features a team runs. This skill lets the coding agent that already has the team's repository open decide what to do with them: assign the ones worth doing, implement one as a pull request, or dismiss the ones that do not fit, with a reason. Two modes:
 
-- **Triage a batch** is read-only apart from assigning and dismissing. Use it when the user wants a quick pass over what is waiting.
+- **Triage a batch** only reads code and records decisions on the optimizations (assigning, dismissing, and completing stale ones that are already done). Use it when the user wants a quick pass over what is waiting.
 - **Implement one** changes the code and opens a pull request. Use it when the user names an optimization, or after a triage pass when they pick one.
 
-If the user's request does not say which, ask which one they want before doing anything.
+If the user's request does not say which, ask which one they want before doing anything. Inside a Paperclip task (see below) take the mode from the task text, and if it does not say, run Triage a batch.
 
 An **assignment** is a note on the optimization: who said they would work on it, when, and where (`work_item_url`). It is not a lock and not a status. The optimization stays `proposed`, anyone can take it over, and an assignment older than 7 days with no resolution is marked `stale`.
 
@@ -52,7 +52,7 @@ Prefer the Coolhand MCP tools when they are configured in this session (`triage_
 
 `coolhand help <command>` is the flag spec; do not guess flags. Use the latest CLI: `npx coolhand-cli@latest <command>`, or `npm install -g coolhand-cli@latest`, and check `coolhand --version`. These commands use the client's private key (`COOLHAND_PRIVATE_KEY`, server-side and CLI use only: never print it, never put it in a file that is committed). If it is missing, `coolhand login --scope private` provisions it; the user approves that in the browser.
 
-`--repo-auto` limits the list to optimizations that apply to the repository in the current directory, from its git remote. If the CLI does not know that flag, upgrade it before listing without it.
+`--repo-auto` asks the server to limit the list to optimizations that apply to the repository in the current directory, from its git remote. The server may not filter by repository yet, so the list can include optimizations for the team's other repositories. If the CLI does not know that flag, upgrade it before listing without it.
 
 Dismissal reason codes: `not_relevant`, `already_done`, `wrong_analysis`, `insufficient_context`, `too_risky`, `not_now`, `other`.
 
@@ -62,28 +62,28 @@ For background on what optimizations are, how they are produced, or what a score
 
 ## Triage a batch
 
+If the user asked only to look, do steps 1 to 5 as a read-only pass, report what you would decide, and make no assignment, dismissal or completion until they say so.
+
 1. **List.** Fetch a batch with the tool above. Report the total available versus the number returned; if more are waiting, offer the next batch.
-2. **Review stale assignments first.** For each item whose `assignment.stale` is true, check whether the work is real before deciding anything else: open `assignment.work_item_url` (an issue or a pull request, with `gh` or the host's own tools) and look at its state. Then choose one:
+2. **Read every item, stale ones first.** For each item run `get-optimization` and read `agent_instructions` and `assignment`. Handle the items whose `assignment.stale` is true before the rest.
+3. **Review each stale assignment.** Check whether the work is real before deciding anything else: open `assignment.work_item_url` (an issue or a pull request, with `gh` or the host's own tools) and look at its state, and read what the instructions ask for. Then choose one:
    - the work is alive (an open PR, recent activity): leave it alone and report it as "assigned, in progress";
-   - the work stalled or the link is missing or dead: take it over (`claim-optimization`), complete it (`complete-optimization`, if a merged PR already did it), or dismiss it (`close-optimization` with a reason code), and say what you found in that call's note.
-3. **Read every other item.** For each item, `get-optimization` and read `agent_instructions` and `assignment`. An item assigned and not stale is someone's: report it and move on unless the user asks to take it over.
-4. **Check the code.** Using the instructions' "Where to look", open the relevant code in this repository. The decision rests on what you see there, not on the title.
+   - the work stalled or the link is missing or dead: take it over (`claim-optimization`, with a new `--work-item-url` if there is one), complete it (`complete-optimization`, only if a merged PR actually makes the change the instructions describe), or dismiss it (`close-optimization` with a reason code). Say what you found in the `complete-optimization` note or the `close-optimization` note; `claim-optimization` takes no note, so put it in the report.
+4. **Check the code** for each remaining item. Using the instructions' "Where to look", open the relevant code in this repository. The decision rests on what you see there, not on the title. An assignment that is not stale is someone's: report it and move on unless the user asks to take it over. Agents that share one API key appear as the same assignee, so treat any non-stale assignment as someone else's unless its `work_item_url` is the issue or pull request you are working in.
 5. **Decide each item, one of three:**
    - **Assign.** The change applies to this repository, is understood and is worth doing: `claim-optimization <id>` (add `--work-item-url` if an issue for it exists).
-   - **Dismiss.** It does not apply or should not be done: `close-optimization <id> --reason-code <code>`, adding a note when there is something useful to say (what you saw in the code that makes it moot, or what is missing). Pick the code that fits: `not_relevant` (this code does not do that), `already_done`, `wrong_analysis` (the diagnosis does not hold), `insufficient_context` (cannot tell from here), `too_risky`, `not_now`, `other`.
-   - **Leave unassigned.** If you are unsure, change nothing and report it as unsure with the question that would settle it. Do not guess in either direction.
-
-   If the user asked only to look, report your intended decisions and ask before making them.
+   - **Dismiss.** The code is here and the optimization does not apply or should not be done: `close-optimization <id> --reason-code <code>`, adding a note when there is something useful to say (what you saw in the code that makes it moot, or what is missing). Pick the code that fits: `not_relevant` (this code does not do that), `already_done`, `wrong_analysis` (the diagnosis does not hold), `insufficient_context` (cannot tell from here), `too_risky`, `not_now`, `other`.
+   - **Leave unassigned.** If you are unsure, change nothing and report it as unsure with the question that would settle it. Do not guess in either direction. If the code the instructions point to is not in this repository, the optimization may belong to another of the team's repositories: leave it unassigned and report it as "not in this repo"; do not dismiss it as `not_relevant`.
 6. **Summarize** with one table covering every item, including the ones you left alone:
 
    | Optimization | Impact / complexity | Decision | Reason or next step |
    |---|---|---|---|
 
-   Decision is one of: assigned, dismissed (with code), left unassigned (unsure), already assigned (who, how long ago), stale (what you found and did).
+   Decision is one of: assigned, dismissed (with code), left unassigned (unsure or not in this repo), already assigned (who, how long ago), stale (what you found and did).
 
 ## Implement one
 
-1. **Read it.** `get-optimization <id>`; read `agent_instructions` and `assignment`. If it is assigned to someone else and not stale, tell the user and ask before taking it over. If it is stale, review it as in the batch steps above first.
+1. **Read it.** `get-optimization <id>`; read `agent_instructions` and `assignment`. If it has an assignment that is not stale, it is someone else's unless its `work_item_url` is the issue or pull request you are working in (agents sharing one API key appear as the same assignee): tell the user and ask before taking it over. If it is stale, review it as in step 3 of the batch steps first.
 2. **Assign it.** `claim-optimization <id> --work-item-url <url>` where the URL is the issue or pull request you are working in, if there is one. The URL can be added later by claiming again.
 3. **Make the change** the instructions describe, on a branch (never on the default branch), following this repository's own conventions (tests, lint, commit style). If the instructions turn out to be wrong or unsafe for this code, stop and dismiss it with `wrong_analysis`, `insufficient_context` or `too_risky` and a note, rather than forcing a change.
 4. **Verify** as the instructions' "How to verify" says, and run the repository's own checks. If a check cannot be run here, say so in the PR.
