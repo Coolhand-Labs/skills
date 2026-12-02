@@ -66,8 +66,8 @@ If the user asked only to look, do steps 1 to 5 as a read-only pass, report what
 
 1. **List.** Fetch a batch with the tool above. Report the total available versus the number returned; if more are waiting, offer the next batch.
 2. **Read every item, stale ones first.** For each item run `get-optimization` and read `agent_instructions` and `assignment`. Handle the items whose `assignment.stale` is true before the rest.
-3. **Review each stale assignment.** Check whether the work is real before deciding anything else: open `assignment.work_item_url` (an issue or a pull request, with `gh` or the host's own tools) and look at its state, and read what the instructions ask for. Then choose one:
-   - the work is alive (an open PR, recent activity): leave it alone and report it as "assigned, in progress";
+3. **Review each stale assignment.** Check whether the work is real before deciding anything else: open `assignment.work_item_url` (an issue or a pull request, with `gh` or the host's own tools) and look at its state, and read what the instructions ask for. If the code the instructions point to is not in this repository, report it as stale and not in this repo and change nothing. Otherwise choose one:
+   - the work is alive (an open PR, recent activity): leave it alone and report it as already assigned, noting that the link was checked and the work is in progress;
    - the work stalled or the link is missing or dead: take it over (`claim-optimization`, with a new `--work-item-url` if there is one), complete it (`complete-optimization`, only if a merged PR actually makes the change the instructions describe), or dismiss it (`close-optimization` with a reason code). Say what you found in the `complete-optimization` note or the `close-optimization` note; `claim-optimization` takes no note, so put it in the report.
 4. **Check the code** for each remaining item. Using the instructions' "Where to look", open the relevant code in this repository. The decision rests on what you see there, not on the title. An assignment that is not stale is someone's: report it and move on unless the user asks to take it over. Agents that share one API key appear as the same assignee, so treat any non-stale assignment as someone else's unless its `work_item_url` is the issue or pull request you are working in.
 5. **Decide each item, one of three:**
@@ -79,11 +79,11 @@ If the user asked only to look, do steps 1 to 5 as a read-only pass, report what
    | Optimization | Impact / complexity | Decision | Reason or next step |
    |---|---|---|---|
 
-   Decision is one of: assigned, dismissed (with code), left unassigned (unsure or not in this repo), already assigned (who, how long ago), stale (what you found and did).
+   Decision is one of: assigned, dismissed (with code), left unassigned (unsure or not in this repo), already assigned (who, how long ago; for a stale one, what the link showed), stale and taken over, completed or dismissed (what you found and did).
 
 ## Implement one
 
-1. **Read it.** `get-optimization <id>`; read `agent_instructions` and `assignment`. If it has an assignment that is not stale, it is someone else's unless its `work_item_url` is the issue or pull request you are working in (agents sharing one API key appear as the same assignee): tell the user and ask before taking it over. If it is stale, review it as in step 3 of the batch steps first.
+1. **Read it.** `get-optimization <id>`; read `agent_instructions` and `assignment`. If it has an assignment that is not stale, it is someone else's unless its `work_item_url` is the issue or pull request you are working in (agents sharing one API key appear as the same assignee): tell the user and ask before taking it over. If the code the instructions point to is not in this repository, stop and tell the user; do not claim or dismiss it. If it is stale, review it as in step 3 of the batch steps first.
 2. **Assign it.** `claim-optimization <id> --work-item-url <url>` where the URL is the issue or pull request you are working in, if there is one. The URL can be added later by claiming again.
 3. **Make the change** the instructions describe, on a branch (never on the default branch), following this repository's own conventions (tests, lint, commit style). If the instructions turn out to be wrong or unsafe for this code, stop and dismiss it with `wrong_analysis`, `insufficient_context` or `too_risky` and a note, rather than forcing a change.
 4. **Verify** as the instructions' "How to verify" says, and run the repository's own checks. If a check cannot be run here, say so in the PR.
