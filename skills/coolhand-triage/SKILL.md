@@ -55,13 +55,13 @@ Prefer the Coolhand MCP tools when they are configured in this session (`triage_
 |---|---|---|
 | List a batch | `triage_optimizations` | `coolhand triage-optimizations --repo-auto --json` (`--limit N` for more than 10) |
 | Read one | `get_optimization` | `coolhand get-optimization <id> --json` |
-| Assign | `claim_optimization` | `coolhand claim-optimization <id> [--work-item-url <url>] --json` |
-| Dismiss | `close_optimization` | `coolhand close-optimization <id> --reason-code <code> [<note>] --json` |
-| Complete | `complete_optimization` | `coolhand complete-optimization <id> --note <text> [--pr-url <url>] --json` |
+| Assign | `claim_optimization` | `coolhand claim-optimization <id> --repo-auto [--work-item-url <url>] --json` |
+| Dismiss | `close_optimization` | `coolhand close-optimization <id> --repo-auto --reason-code <code> [<note>] --json` |
+| Complete | `complete_optimization` | `coolhand complete-optimization <id> --repo-auto --note <text> [--pr-url <url>] --json` |
 
 `coolhand help <command>` is the flag spec; do not guess flags. Use the latest CLI: `npx coolhand-cli@latest <command>`, or `npm install -g coolhand-cli@latest`, and check `coolhand --version`. These commands use the client's private key (`COOLHAND_PRIVATE_KEY`, server-side and CLI use only: never print it, never put it in a file that is committed). If it is missing, `coolhand login --scope private` provisions it; the user approves that in the browser.
 
-`--repo-auto` asks the server to limit the list to optimizations that apply to the repository in the current directory, from its git remote. The server may not filter by repository yet, so the list can include optimizations for the team's other repositories. If the CLI does not know that flag, upgrade it before listing without it.
+`--repo-auto` uses the git remote of the current directory (`git remote get-url origin`) as the repository. Triage then lists the optimizations matched to this repository plus the ones not yet matched to any repository (each marked `repo_match: unmapped`, shown as "(not yet matched to a repo)"), and leaves out the ones already dismissed as not relevant here. Claim, complete and close with it teach Coolhand which repository an optimization belongs to. With the MCP tools, pass `repo` (the same remote URL, with any `user:token@` part removed first; never print it raw) on `triage_optimizations`, `claim_optimization`, `complete_optimization` and `close_optimization`, and `include_unmapped: true` on `triage_optimizations`. If the CLI does not know the flag, upgrade it rather than running without it. If a command with the flag fails and the CLI says to run it again without it, the server does not support repository mapping yet: report that and stop instead of dropping the flag. If the triage output has `unmapped_supported: false`, unmapped items were left out: say so in your summary.
 
 Dismissal reason codes: `not_relevant`, `already_done`, `wrong_analysis`, `insufficient_context`, `too_risky`, `not_now`, `other`.
 
@@ -77,24 +77,26 @@ If the user asked only to look, do steps 1 to 5 as a read-only pass, report what
 2. **Read every item, stale ones first.** For each item run `get-optimization` and read `agent_instructions` and `assignment`. Handle the items whose `assignment.stale` is true before the rest.
 3. **Review each stale assignment.** Check whether the work is real before deciding anything else: open `assignment.work_item_url` (an issue or a pull request, with `gh` or the host's own tools) and look at its state, and read what the instructions ask for. If the code the instructions point to is not in this repository, report it as stale and not in this repo and change nothing. Otherwise choose one:
    - the work is alive (an open PR, recent activity): leave it alone and report it as already assigned, noting that the link was checked and the work is in progress;
-   - the work stalled or the link is missing or dead: take it over (`claim-optimization`, with a new `--work-item-url` if there is one), complete it (`complete-optimization`, only if a merged PR actually makes the change the instructions describe), or dismiss it (`close-optimization` with a reason code). Say what you found in the `complete-optimization` note or the `close-optimization` note; `claim-optimization` takes no note, so put it in the report.
+   - the work stalled or the link is missing or dead: take it over (`claim-optimization --repo-auto`, with a new `--work-item-url` if there is one), complete it (`complete-optimization --repo-auto`, only if a merged PR actually makes the change the instructions describe), or dismiss it (`close-optimization --repo-auto` with a reason code). Say what you found in the `complete-optimization` note or the `close-optimization` note; `claim-optimization` takes no note, so put it in the report.
 4. **Check the code** for each remaining item. Using the instructions' "Where to look", open the relevant code in this repository. The decision rests on what you see there, not on the title. An assignment that is not stale is someone's: report it and move on unless the user asks to take it over. Agents that share one API key appear as the same assignee, so treat any non-stale assignment as someone else's unless its `work_item_url` is the issue or pull request you are working in.
 5. **Decide each item, one of three:**
-   - **Assign.** The change applies to this repository, is understood and is worth doing: `claim-optimization <id>` (add `--work-item-url` if an issue for it exists).
-   - **Dismiss.** The code is here and the optimization does not apply or should not be done: `close-optimization <id> --reason-code <code>`, adding a note when there is something useful to say (what you saw in the code that makes it moot, or what is missing). Pick the code that fits: `not_relevant` (this code does not do that), `already_done`, `wrong_analysis` (the diagnosis does not hold), `insufficient_context` (cannot tell from here), `too_risky`, `not_now`, `other`.
-   - **Leave unassigned.** If you are unsure, change nothing and report it as unsure with the question that would settle it. Do not guess in either direction. If the code the instructions point to is not in this repository, the optimization may belong to another of the team's repositories: leave it unassigned and report it as "not in this repo"; do not dismiss it as `not_relevant`.
+   - **Assign.** The change applies to this repository, is understood and is worth doing: `claim-optimization <id> --repo-auto` (add `--work-item-url` if an issue for it exists).
+   - **Dismiss.** The optimization does not apply here or should not be done: `close-optimization <id> --repo-auto --reason-code <code>`, adding a note when there is something useful to say (what you saw in the code that makes it moot, or what is missing). Pick the code that fits: `not_relevant` (this code does not do that, or it is about another codebase), `already_done`, `wrong_analysis` (the diagnosis does not hold), `insufficient_context` (the code is here but the brief lacks what is needed), `too_risky`, `not_now`, `other`.
+   - **Leave unassigned.** If you are unsure, change nothing and report it as unsure with the question that would settle it. Do not guess in either direction.
+
+   For an item marked unmapped, Coolhand has not matched it to any repository yet, so this decision is also how it learns. Decide whether it applies to this repository. If it does, assign it (this confirms the match). If it is clearly about another codebase or irrelevant here, dismiss it as `not_relevant` with the repo flag: it stops being offered for this repository and stays available to the team's other repositories. For an unmapped item whose code is not here, `not_relevant` is the only dismissal: the other reason codes dismiss the optimization for every repository, so use them only for code you checked in this repository. If you are unsure, leave it unassigned and report it.
 6. **Summarize** with one table covering every item, including the ones you left alone:
 
    | Optimization | Impact / complexity | Decision | Reason or next step |
    |---|---|---|---|
 
-   Decision is one of: assigned, dismissed (with code), left unassigned (unsure or not in this repo), already assigned (who, how long ago; for a stale one, what the link showed), stale and taken over, completed or dismissed (what you found and did).
+   Decision is one of: assigned, dismissed (with code; `not_relevant` for another codebase), left unassigned (unsure), already assigned (who, how long ago; for a stale one, what the link showed), stale and not in this repo (left alone), stale and taken over, completed or dismissed (what you found and did).
 
 ## Implement one
 
-1. **Read it.** `get-optimization <id>`; read `agent_instructions` and `assignment`. If it has an assignment that is not stale, it is someone else's unless its `work_item_url` is the issue or pull request you are working in (agents sharing one API key appear as the same assignee): tell the user and ask before taking it over. If the code the instructions point to is not in this repository, stop and tell the user; do not claim or dismiss it. If it is stale, review it as in step 3 of the batch steps first.
-2. **Assign it.** `claim-optimization <id> --work-item-url <url>` where the URL is the issue or pull request you are working in, if there is one. The URL can be added later by claiming again.
-3. **Make the change** the instructions describe, on a branch (never on the default branch), following this repository's own conventions (tests, lint, commit style). If the instructions turn out to be wrong or unsafe for this code, stop and dismiss it with `wrong_analysis`, `insufficient_context` or `too_risky` and a note, rather than forcing a change.
+1. **Read it.** `get-optimization <id>`; read `agent_instructions` and `assignment`. If it has an assignment that is not stale, it is someone else's unless its `work_item_url` is the issue or pull request you are working in (agents sharing one API key appear as the same assignee): tell the user and ask before taking it over. If the code the instructions point to is not in this repository, stop and tell the user, and offer to dismiss it as `not_relevant` with `--repo-auto` (that affects only this repository); do not claim it. If it is stale, review it as in step 3 of the batch steps first.
+2. **Assign it.** `claim-optimization <id> --repo-auto --work-item-url <url>` where the URL is the issue or pull request you are working in, if there is one. The URL can be added later by claiming again.
+3. **Make the change** the instructions describe, on a branch (never on the default branch), following this repository's own conventions (tests, lint, commit style). If the instructions turn out to be wrong or unsafe for this code, stop and dismiss it (`close-optimization --repo-auto`) with `wrong_analysis`, `insufficient_context` or `too_risky` and a note, rather than forcing a change.
 4. **Verify** as the instructions' "How to verify" says, and run the repository's own checks. If a check cannot be run here, say so in the PR.
 5. **Open a pull request** (not merged, not pushed to the default branch). Its description contains:
    - the **expected value**, in the client's terms, from the instructions' "Expected value";
@@ -103,8 +105,8 @@ If the user asked only to look, do steps 1 to 5 as a read-only pass, report what
    - the trailer line from the end of the instructions, on a line of its own: `Coolhand-Optimization: <id>`.
 
    Keep request and response bodies, prompts, secrets and customer data out of the description.
-6. **Link the PR.** `claim-optimization <id> --work-item-url <pr-url>`: claiming again by the same assignee keeps the assignment and sets the link.
-7. **Complete when merged.** Once the pull request is merged: `complete-optimization <id> --note "<what changed and where>" --pr-url <pr-url>`. Until then leave it assigned with the PR as its work item; do not complete it on an unmerged PR. If the user will merge later, say that completing is the remaining step and offer to do it then.
+6. **Link the PR.** `claim-optimization <id> --repo-auto --work-item-url <pr-url>`: claiming again by the same assignee keeps the assignment and sets the link.
+7. **Complete when merged.** Once the pull request is merged: `complete-optimization <id> --repo-auto --note "<what changed and where>" --pr-url <pr-url>`. Until then leave it assigned with the PR as its work item; do not complete it on an unmerged PR. If the user will merge later, say that completing is the remaining step and offer to do it then.
 
 **Never merge a pull request and never push to the default branch.** A person reviews and merges.
 
