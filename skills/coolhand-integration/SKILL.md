@@ -9,9 +9,7 @@ description: |
   key flow. Also use when the user types /coolhand-setup, or asks what they
   need (API keys, database tables, endpoints, env vars, or capture of their
   local Claude Code and Copilot skills) before anything is installed. Also use
-  when /coolhand-setup runs inside a Paperclip task (PAPERCLIP_* environment
-  variables are set) or the user asks how to set up Coolhand optimizations in
-  Paperclip.
+  when the user asks how to set up Coolhand optimizations in Paperclip.
 version: 0.6.0
 shared_common: true
 ---
@@ -106,14 +104,16 @@ The front door for people who ask what they need before Coolhand is installed. I
 
 ### S0 — What are you setting up?
 
-**Paperclip first.** If `$ARGUMENTS` contains `paperclip`, or any `PAPERCLIP_*` environment variable is set (you are running inside a Paperclip task), or the user mentions Paperclip or a Paperclip instance on their machine, they want Coolhand optimizations delivered to their Paperclip agents. That is a separate flow with its own walkthrough, so do not run S1–S5 for it:
+**Paperclip first.** If `$ARGUMENTS` contains `paperclip`, or the user mentions Paperclip or a Paperclip instance on their machine, they want Coolhand optimizations delivered to their Paperclip agents. That is a separate flow with its own walkthrough, so do not run S1–S5 for it:
 
 1. Tell the user the setup is `coolhand paperclip install`, and that a Paperclip board operator runs it on the machine that hosts Paperclip: creating the Coolhand agent, its secret and its daily routine is board-only in Paperclip, so an agent cannot do it and you should not try, and you should never ask for or handle a board key.
 2. Summarize what it needs: Node and a global `coolhand-cli` on the Paperclip host, a Coolhand private key (`coolhand login --scope private`), a lead agent to receive the issues, and a Paperclip version the CLI was tested against. The key is stored as a Paperclip secret and must not be exported in the shell that starts Paperclip, because every process agent inherits that environment.
 3. Point to `docs/paperclip.md` in the `Coolhand-Labs/skills` repository for the walkthrough (the daily cap, the optional webhook trigger, what the team will see, and `--uninstall`), and to `coolhand paperclip install --help` for the flags of the installed version; do not guess flags. Suggest a first run with `--dry-run`.
-4. Tell the user their coding agents handle the optimizations with the `coolhand-triage` skill, which is imported and attached to the lead agent by the install.
+4. Tell the user their coding agents handle the optimizations with the `coolhand-triage` skill, which the install imports and attaches to the lead agent. The install does not give that agent access to a Coolhand key; the guide says how to set that up.
 
 Then stop, unless the user also wants production or local setup: in that case continue with the question below.
+
+If you are running inside a Paperclip task (a `PAPERCLIP_RUN_ID` variable is set; check for it by name and never print the values of `PAPERCLIP_*` variables) and the user did not mention Paperclip, do not redirect: carry on with `$ARGUMENTS` as usual. If `$ARGUMENTS` is empty, mention in one line that a Paperclip setup guide exists before asking the question below.
 
 If `$ARGUMENTS` did not already answer it, ask:
 

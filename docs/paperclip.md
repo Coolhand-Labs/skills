@@ -11,7 +11,7 @@ This page is for the person who administers Paperclip. If you use Claude Code lo
 1. A daily routine in Paperclip wakes a small non-LLM agent named "Coolhand".
 2. That agent runs `coolhand paperclip heartbeat` on your own machine. It pulls the proposed optimizations from Coolhand and creates Paperclip issues for your lead agent. It makes no judgment calls itself.
 3. Your lead agent, using the `coolhand-triage` skill, assigns the optimizations worth doing, dismisses the ones that do not fit (with a reason), and implements the assigned ones as pull requests.
-4. The heartbeat reads what your agents did (a pull request link on an issue, an issue marked done or cancelled) and records it in Coolhand. When a pull request is merged and the change shows up in your LLM traffic, Coolhand confirms the completion itself.
+4. The heartbeat reads what your agents did (a pull request link on an issue, an issue marked done or cancelled) and records it in Coolhand.
 
 The loop only moves work between Coolhand and Paperclip. Merging is always a person's decision.
 
@@ -19,7 +19,7 @@ The loop only moves work between Coolhand and Paperclip. Merging is always a per
 
 - **Node.js and the `coolhand` CLI on the machine that runs Paperclip**, installed globally (`npm install -g coolhand-cli`) and available to the user that runs Paperclip. The routine runs the CLI by its absolute path, so a one-off `npx` run does not work.
 - **A board operator** to run the install. Creating agents, secrets and routines is a board-only action in Paperclip, so an agent cannot do it for you. On a default local Paperclip (`local_trusted`, loopback only) you need no credential. On any other deployment, create a board key with `paperclipai auth login` and export it as `COOLHAND_PAPERCLIP_BOARD_KEY` for the install command.
-- **A Coolhand private key**, from `coolhand login --scope private` (you approve it in the browser). Use a client or per-user private key; there is no separate triage key yet.
+- **A Coolhand private key**, from `coolhand login --scope private` (you approve it in the browser).
 - **A lead agent** in Paperclip that has repository access and can open pull requests, such as your engineering lead. The `coolhand-triage` skill is attached to it.
 - **A tested Paperclip version.** The install was tested against Paperclip `2026.1023.0`. Any other version stops with an error before anything changes, unless you pass `--allow-untested-version` and accept that it is untested.
 
@@ -71,26 +71,26 @@ Re-running the install is safe: it updates anything that drifted (for example af
 
 ### Give your coding agent access to Coolhand
 
-The install binds the private key to the Coolhand agent only. Your lead agent runs the `coolhand-triage` skill, which uses either the Coolhand MCP tools or the `coolhand` CLI, so it needs its own way to reach Coolhand with a private key. Provide that with Paperclip's own per-agent secret binding, and keep to the rule above: do not put the key in the environment of the shell that starts Paperclip.
+The install binds the private key to the Coolhand agent only, so this step is manual and is not covered by the install. Your lead agent runs the `coolhand-triage` skill, which uses either the Coolhand MCP tools or the `coolhand` CLI, so it needs its own way to reach Coolhand with a private key. A board operator can bind a Paperclip secret to that agent's environment; that was only tested for the Coolhand process agent, not for other adapters, and once bound the key is readable by that agent. Do not rely on Paperclip's agent permission settings to keep it from other agents, and do not put the key in the environment of the shell that starts Paperclip.
 
 ## What your team will see
 
 - **The Coolhand agent on the org chart**, reporting to your lead agent, with a daily routine.
 - **A weekly parent issue**, "Coolhand optimizations - week of <Monday>", created only in weeks when there is something to put in it. Everything below is a child of it.
 - **A triage issue** for the lead agent, listing the optimizations that need a decision (impact, complexity, who they are assigned to). It asks the agent to assign, dismiss or leave each one. New arrivals during the week are added as comments; anything still undecided is listed again the following week.
-- **Implementation issues**, one per assigned optimization, up to the daily cap, highest impact first. The issue description is the optimization's brief, including what to change, how to verify it and the expected value.
+- **Implementation issues**, one per assigned optimization, up to the daily cap, highest impact first. The issue description is the optimization's brief (what to change, how to verify it, the expected value) and ends with the line `Coolhand-Optimization: <id>`, which is how the heartbeat finds the issue again.
 - **Pull requests from your own agents**, in your own repositories, for you to review and merge.
 - **Stale-assignment reminders.** An assignment still unresolved after 7 days is stale, and the heartbeat comments on the related issue (at most once a week per issue) asking the lead agent to review it.
-- **A comment and a closed run issue on every heartbeat**, so runs do not pile up.
+- **A closed run issue with a summary comment on every scheduled heartbeat**, so runs do not pile up.
 
-The heartbeat also keeps Coolhand in step with what happens in Paperclip: an open issue with a pull request link records that link as the optimization's work item; a done issue with a pull request records the optimization as completed; a cancelled issue dismisses it with the reason `other`.
+The heartbeat also keeps Coolhand in step with what happens in Paperclip: an open issue with a pull request link records that link as the optimization's work item; a done issue with a pull request (unless Paperclip says the pull request was closed unmerged) records the optimization as completed; a cancelled issue dismisses it with the reason `other`.
 
 ## How your coding agents use the triage skill
 
 The lead agent follows the `coolhand-triage` skill when it picks up a Coolhand issue:
 
 - **Triage issue.** It reads each optimization's instructions and assignment (stale assignments first: it checks the linked work item or pull request, then takes the item over, completes it or dismisses it), looks at the relevant code in your repository, and then assigns it (`claim-optimization`), dismisses it with a reason code (`close-optimization --reason-code`), or leaves it alone if it is unsure. Each decision is also posted as a comment on the Paperclip issue.
-- **Implementation issue.** It makes the change on a branch, verifies it, and opens a pull request whose description has the expected value, what changed, how it was verified and the line `Coolhand-Optimization: <id>` (the id also lets the heartbeat find the right issue). It never merges and never pushes to the default branch. Once a person merges, it reports the optimization complete (`complete-optimization --pr-url`), or the heartbeat does when the issue is marked done with the pull request attached.
+- **Implementation issue.** It makes the change on a branch, verifies it, and opens a pull request whose description has the expected value, what changed, how it was verified and the line `Coolhand-Optimization: <id>`. It never merges and never pushes to the default branch. Once a person merges, it reports the optimization complete (`complete-optimization --pr-url`), or the heartbeat does when the issue is marked done with the pull request attached.
 
 Dismissal reason codes: `not_relevant`, `already_done`, `wrong_analysis`, `insufficient_context`, `too_risky`, `not_now`, `other`.
 
@@ -106,10 +106,11 @@ This removes the routine's triggers, archives the routine, terminates and delete
 
 - Paperclip allows 20 cross-issue writes per run. When a heartbeat uses its budget, or its 10 minute timeout is close, it stops, says so in the run comment, and the next heartbeat continues from what already exists.
 - A paused lead agent cannot be assigned work; the heartbeat reports it and tries again next time.
-- Paperclip's static skill scan rejects skills that contain certain command patterns when it imports them. If the install reports a skipped skill, it prints Paperclip's reason instead of continuing without it.
-- Some optimization categories cannot be confirmed from LLM traffic; those are completed on the agent's report instead.
-- Not yet covered by testing: a board key against a non-`local_trusted` deployment, Paperclip versions after `2026.1023.0`, and a full loop with a real coding agent.
+- Paperclip's static skill scan rejects skills that contain certain command patterns when it imports them. If the install cannot import a skill, it stops and prints Paperclip's reason.
+- One machine tracks one Paperclip company: installing into a second one repoints the saved settings (use `--uninstall --company` to remove the first). Leaving `--webhook` off on a later run does not remove an existing webhook trigger.
+- Attaching the skill to the lead agent depends on that agent's adapter; if Paperclip reports it cannot, the install prints the warning.
+- Not yet covered by testing: a board key against a non-`local_trusted` deployment, Paperclip versions after `2026.1023.0`, giving the lead agent its own Coolhand key, and a full loop with a real coding agent.
 
 ## Later: a team template
 
-A Paperclip team template that bundles the agent, routine and skill so the whole setup is a single import is future work. It depends on templates being able to carry a process agent and secret references, and is not part of this flow yet.
+A Paperclip team template that bundles the agent, routine and skill so the whole setup is a single import is future work and is not part of this flow yet.
