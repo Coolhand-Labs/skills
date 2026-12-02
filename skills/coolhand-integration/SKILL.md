@@ -9,7 +9,7 @@ description: |
   key flow. Also use when the user types /coolhand-setup, or asks what they
   need (API keys, database tables, endpoints, env vars, or capture of their
   local Claude Code and Copilot skills) before anything is installed.
-version: 0.5.0
+version: 0.6.0
 shared_common: true
 ---
 
@@ -97,7 +97,7 @@ If you find yourself constructing a fourth rationalization, surface it to the us
 
 ## Setup mode (`/coolhand-setup`)
 
-The front door for people who ask what they need before Coolhand is installed. It first asks what they are setting up: Coolhand on a production AI application, on their own local skills and sessions, or both. The local-skills path hands off to the `coolhand-capture` skill. The production path is a readiness check: it inspects the project, explains what the chosen path (managed or self-hosted) requires, reports what exists and what is missing, and hands off to the `feedback-collection` planner. It is read-only by default. It does not scan for LLM workflows or design a feedback strategy (the planner does that), and it does not install SDKs, write migrations, or write endpoints (Phases A–G below and `self-hosted-feedback` do that). The only project change it can make is acquiring a missing API key, and only after the user approves.
+The front door for people who ask what they need before Coolhand is installed. It first asks what they are setting up: Coolhand on a production AI application, on their own local skills and sessions, or both. The local-skills path hands off to the `coolhand-capture` skill. The production path is a readiness check: it inspects the project, explains what the chosen path (managed or self-hosted) requires, reports what exists and what is missing, and hands off to the `feedback-collection` planner. It is read-only by default. It does not scan for LLM workflows or design a feedback strategy (the planner does that), and it does not install SDKs, write migrations, or write endpoints (Phases A–G below and `self-hosted-feedback` do that). The only project changes it can make are acquiring a missing API key and, if the user opts in at S5, adding the triage nudge to `.claude/settings.json`, each only after the user approves.
 
 `$ARGUMENTS` may contain `managed` or `self-hosted` (production AI, and skips S2) or `skills` (local skills and sessions). Anything else is ignored.
 
@@ -181,6 +181,28 @@ Skip this step if nothing is missing. Do not create tables, endpoints, or SDK co
 Summarize in a few lines: the path chosen, what is ready, what the user still has to provide themselves (database, `FEEDBACK_BASE_URL`), and what the implementation will create. Then tell the user to run `/feedback-collection`. If they chose both in S0, also tell them to run `/coolhand-capture` for the local skills and sessions half. The planner scans for LLM workflows, designs the feedback strategy, gets approval for a plan, and dispatches to this skill or to `self-hosted-feedback`. Mention the path chosen here so the user can pick it again at the planner's dispatch step without re-deciding.
 
 Do not run Phases A–G or invoke `self-hosted-feedback` from Setup mode; both need an approved strategy from the planner.
+
+**Offer the triage nudge (optional; Claude Code only).** After the hand-off, ask once whether the user wants developers on this repository to be told when Coolhand optimizations apply to it:
+
+> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there are none, when a developer has no key, or when they are offline. Turn it on for this repo?"
+
+If the user declines, stop. If they accept:
+
+1. The line comes from a `SessionStart` hook that ships in the `coolhand` plugin; the `skills` CLI install does not carry hooks. If the user installed with `skills add`, tell them they need the plugin (`/plugin marketplace add Coolhand-Labs/skills`, then `/plugin install coolhand@coolhand-labs`) for the nudge.
+2. To turn it on for everyone who works on the repository, add the plugin to the repo's checked-in `.claude/settings.json`. Merge into the existing file, never replace it, show the user the change and get approval before writing:
+
+   ```json
+   {
+     "extraKnownMarketplaces": {
+       "coolhand-labs": { "source": { "source": "github", "repo": "Coolhand-Labs/skills" } }
+     },
+     "enabledPlugins": { "coolhand@coolhand-labs": true }
+   }
+   ```
+
+   Do not commit it for them. Each developer is asked to trust the repository's settings and install the plugin the next time they open it.
+3. Each developer also needs the `coolhand` CLI installed (`npm install -g coolhand-cli@latest`) and their own private key (`coolhand login --scope private`; the user approves it in the browser). The nudge needs it to read the list, and until a developer has it they see nothing. The private key never goes in `.claude/settings.json`, a hook or any committed file.
+4. Without a checked-in file, a developer can install the plugin for their own user account; the nudge then shows in every repository they open.
 
 ## Phase A: Fetch current SDK READMEs
 

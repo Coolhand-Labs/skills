@@ -18,7 +18,7 @@ Run `/feedback-collection` in any project and the planner skill will:
 
 `/coolhand-capture` (`/coolhand:coolhand-capture` in the plugin) walks you through capturing your own Claude Code and GitHub Copilot work with the `coolhand` CLI: skill runs as they happen (hooks), past Claude Code sessions on your machine, your local skills, and scheduled skill runs. It does not assume you have a skills repo; it looks, asks, sets up a public API key or a login, and tests that it works.
 
-`/coolhand-triage` (`/coolhand:coolhand-triage` in the plugin) lets the coding agent that has your repository open go through the Coolhand optimizations that apply to it: assign the ones worth doing, implement one as a pull request, or dismiss the rest with a reason code. It never merges or pushes to the default branch. It needs a `coolhand-cli` release with the triage commands and the Coolhand server's optimization assignment API.
+`/coolhand-triage` (`/coolhand:coolhand-triage` in the plugin) lets the coding agent that has your repository open go through the Coolhand optimizations that apply to it: assign the ones worth doing, implement one as a pull request, or dismiss the rest with a reason code. It never merges or pushes to the default branch. It needs a `coolhand-cli` release with the triage commands and the Coolhand server's optimization assignment API. Run `/coolhand-triage` with no argument to triage the batch for the repository, or `/coolhand-triage <optimization id>` to implement that one. With the plugin installed, a `SessionStart` hook also tells you at the start of a Claude Code session when optimizations apply to the repository (see [Session nudge and repository install](#session-nudge-and-repository-install)).
 
 `/wildcard-tool` is also available as a standalone skill: skill consults on adding a wildcard "complaint box" tool to any agentic project so silent agent failures become visible. See [Your AI Agent Has Notes](https://michael.carroll.io/talks/2026/your-ai-agent-has-notes) for the background on why this matters and how to act on what the tool surfaces.
 
@@ -42,6 +42,25 @@ If you don't have Node, use Claude Code's built-in marketplace:
 ```
 
 All seven skills become available globally across all your projects. The planner (`/feedback-collection`) is the main entry point and dispatches to the implementation skills internally. `/coolhand-setup` is an optional first step, and `/coolhand-capture`, `/coolhand-triage` and `/wildcard-tool` stand alone.
+
+### Session nudge and repository install
+
+The plugin ships a `SessionStart` hook (`hooks/hooks.json`) that runs `coolhand inbox --repo-auto --hook-output claude` when a Claude Code session starts or is cleared. If Coolhand optimizations apply to the repository, it adds one line of context pointing at `/coolhand-triage`. It adds nothing when none apply, when there is no key, when you are offline, or when the installed `coolhand` CLI is too old to have `inbox`, and it never prints an error. It uses the installed `coolhand` binary (not `npx`), so it needs `npm install -g coolhand-cli@latest` and a private key (`coolhand login --scope private`) on each developer's machine. The key is never put in the hook or in a checked-in file. The hook needs the plugin install: `skills add` installs skills only, not hooks.
+
+**Recommended: turn it on for the whole repository.** Check this into the repository's `.claude/settings.json` (merge it into the file if one exists):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "coolhand-labs": { "source": { "source": "github", "repo": "Coolhand-Labs/skills" } }
+  },
+  "enabledPlugins": { "coolhand@coolhand-labs": true }
+}
+```
+
+Each developer is asked to trust the repository's settings and install the plugin the next time they open it in Claude Code, so everyone who works on that repository gets the nudge. `/coolhand-setup` can write this entry for you.
+
+**Fallback: install it for yourself.** Install the plugin at user level with the two `/plugin` commands above. The nudge then runs in every repository you open, and only shows where optimizations apply.
 
 ## Usage
 
