@@ -81,7 +81,7 @@ The install binds the private key to the Coolhand agent only, so this step is ma
 - **Implementation issues**, one per assigned optimization, up to the daily cap, highest impact first. The issue description is the optimization's brief (what to change, how to verify it, the expected value) and ends with the line `Coolhand-Optimization: <id>`, which is how the heartbeat finds the issue again.
 - **Pull requests from your own agents**, in your own repositories, for you to review and merge.
 - **Stale-assignment reminders.** An assignment still unresolved after 7 days is stale, and the heartbeat comments on the related issue (at most once a week per issue) asking the lead agent to review it.
-- **A closed run issue with a summary comment on every scheduled heartbeat**, so runs do not pile up.
+- **A closed run issue with a summary comment on every routine run (schedule or webhook)**, so runs do not pile up.
 
 The heartbeat also keeps Coolhand in step with what happens in Paperclip: an open issue with a pull request link records that link as the optimization's work item; a done issue with a pull request (unless Paperclip says the pull request was closed unmerged) records the optimization as completed; a cancelled issue dismisses it with the reason `other`.
 
