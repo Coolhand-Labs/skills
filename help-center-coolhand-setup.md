@@ -120,7 +120,7 @@ Moving from managed to self-hosted later means starting fresh: the v2 API does n
 
 **I picked self-hosted and it recommended managed.** Self-hosted needs somewhere to store data. Add a database, or start on managed and re-run `/coolhand-setup self-hosted` later.
 
-**I installed the plugin but never see the nudge.** It shows only when Coolhand has optimizations to show for the repository (or optimizations not yet matched to any repository), you have a private key, you are online, and the installed `coolhand` CLI is 0.15.0 or later, the first version with the `inbox` command (`npm install -g coolhand-cli@latest`). Any of those missing means it stays silent by design.
+**I installed the plugin but never see the nudge.** It shows only when Coolhand has optimizations to show for the repository (or optimizations not yet matched to any repository), you have a private key, Coolhand can be reached, and the installed `coolhand` CLI is 0.15.0 or later, the first version with the `inbox` command (`npm install -g coolhand-cli@latest`). Any of those missing means it stays silent by design.
 
 **My key is already in `.env` but setup lists it as missing.** It only reads the standard env file names (`.env`, `.env.local`, `.env.development`, `.env.production` and other `.env*` files) and the exact variable names above. Check the spelling, or tell it which file holds the key.
 
