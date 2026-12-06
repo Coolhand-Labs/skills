@@ -127,7 +127,7 @@ Do not run Phases A–G or invoke `self-hosted-feedback` from Setup mode; both n
 
 **Offer the triage nudge (optional; Claude Code only).** Skip this if the user is not using Claude Code. After the hand-off, ask once whether the user wants developers on this repository to be told when Coolhand optimizations apply to it:
 
-> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there are none, when a developer has no key, or when they are offline. To check, it sends this repository's git remote address (credentials removed) to Coolhand at each session start. Turn it on for this repo?"
+> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there is nothing to show, when a developer has no key, or when they are offline. To keep its answer current, a background process sends this repository's git remote address (credentials removed) to Coolhand, at most every 15 minutes. Turn it on for this repo?"
 
 If the user declines, stop. If they accept:
 
@@ -144,7 +144,7 @@ If the user declines, stop. If they accept:
    ```
 
    Do not commit it for them. Each developer is asked to trust the repository's settings and install the plugin the next time they open it.
-3. Each developer also needs the `coolhand` CLI installed (`npm install -g coolhand-cli@latest`) and their own private key (`coolhand login --scope private`; the user approves it in the browser). The nudge needs it to read the list, and until a developer has it they see nothing. The private key never goes in `.claude/settings.json`, a hook or any committed file.
+3. Each developer also needs the `coolhand` CLI, version 0.15.0 or later, installed (`npm install -g coolhand-cli@latest`) and their own private key (`coolhand login --scope private`; the user approves it in the browser). The nudge needs it to read the list, and until a developer has it they see nothing. The private key never goes in `.claude/settings.json`, a hook or any committed file.
 4. Without a checked-in file, a developer can install the plugin for their own user account; the nudge then shows in every repository they open.
 
 ## Phase A: Fetch current SDK READMEs

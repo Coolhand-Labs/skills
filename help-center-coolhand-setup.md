@@ -52,9 +52,11 @@ You can skip the question by passing the path: `/coolhand-setup managed` or `/co
 
 Coolhand proposes optimizations for the AI features your team runs. `/coolhand-triage` (`/coolhand:coolhand-triage` in the plugin) lets your coding agent go through the ones that apply to the repository it has open: assign the ones worth doing, implement one as a pull request, or dismiss the rest with a reason. With no argument it triages the batch for the repository; `/coolhand-triage <optimization id>` implements that one. It never merges a pull request or pushes to your default branch.
 
-The plugin can also tell Claude about them. When a Claude Code session starts in a repository that has open optimizations, it adds one line of context pointing at `/coolhand-triage`, which Claude then offers. To look up the optimizations it sends the repository's git remote address (credentials removed) to Coolhand, in every repository you open if you install at user level. It also runs in non-interactive `claude -p` sessions wherever the plugin is enabled. It is designed to show nothing, and no error, when there are none, when you have no key, or when you are offline; it is capped at 10 seconds.
+The plugin can also tell Claude about them. When a Claude Code session starts in a repository that has open optimizations, it adds one line of context pointing at `/coolhand-triage`, which Claude then offers, for example `2 Coolhand optimizations apply to this repo (1 high impact, 1 assigned and stale), 3 not yet matched to a repo. Run the coolhand-triage skill.` The line comes from a local cache that a background process refreshes at most every 15 minutes, so session start never waits on the network. To refresh it, that process sends the repository's git remote address (credentials removed) to Coolhand, in every repository you open if you install at user level. It also runs in non-interactive `claude -p` sessions wherever the plugin is enabled. It shows nothing, and no error, when there are no optimizations to show, when you have no key, or when you are offline; it is capped at 10 seconds.
 
-What each developer needs: the plugin installed (the `skills add` install carries skills but not hooks), the `coolhand` CLI (`npm install -g coolhand-cli@latest`), and their own private key (`coolhand login --scope private`, approved in the browser). The key is never put in a hook or in a file you commit.
+If your Coolhand account has no source-control access, every optimization starts unmatched to a repository, so the first lines read `N Coolhand optimizations aren't matched to a repo yet. Run the coolhand-triage skill to review them.` The decisions made with the triage skill (claim, complete, or dismiss, each with the repository) are what teach Coolhand which repository an optimization belongs to.
+
+What each developer needs: the plugin installed (the `skills add` install carries skills but not hooks), the `coolhand` CLI, version 0.15.0 or later (`npm install -g coolhand-cli@latest`), and their own private key (`coolhand login --scope private`, approved in the browser). The key is never put in a hook or in a file you commit.
 
 ### Turn it on for the whole repository (recommended)
 
@@ -118,7 +120,7 @@ Moving from managed to self-hosted later means starting fresh: the v2 API does n
 
 **I picked self-hosted and it recommended managed.** Self-hosted needs somewhere to store data. Add a database, or start on managed and re-run `/coolhand-setup self-hosted` later.
 
-**I installed the plugin but never see the nudge.** It shows only when optimizations apply to the repository, you have a private key, you are online, and the installed `coolhand` CLI is recent enough to have the `inbox` command (`npm install -g coolhand-cli@latest`). Any of those missing means it stays silent by design.
+**I installed the plugin but never see the nudge.** It shows only when Coolhand has optimizations to show for the repository (or optimizations not yet matched to any repository), you have a private key, you are online, and the installed `coolhand` CLI is 0.15.0 or later, the first version with the `inbox` command (`npm install -g coolhand-cli@latest`). Any of those missing means it stays silent by design.
 
 **My key is already in `.env` but setup lists it as missing.** It only reads the standard env file names (`.env`, `.env.local`, `.env.development`, `.env.production` and other `.env*` files) and the exact variable names above. Check the spelling, or tell it which file holds the key.
 
