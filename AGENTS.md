@@ -18,6 +18,7 @@ This file captures conventions Claude should follow when editing this repo.
 │   ├── build-skills.yml         # CI: runs bin/build-skills --check on skill-source PRs
 │   ├── validate-patterns.yml    # CI: runs bin/validate-patterns on PRs
 │   ├── check-skill-urls.yml     # CI: runs bin/check-skill-urls on PRs + weekly cron
+│   ├── check-skill-install.yml  # CI: `skills add . --copy --yes`, asserts every skill's SKILL.md installs (PRs, pushes to main, weekly cron)
 │   └── check-trusted-urls.yml   # CI: runs bin/check-trusted-urls on every PR
 ├── .trusted-urls.yml            # Allowlist of URL prefixes permitted anywhere in repo
 ├── bin/
