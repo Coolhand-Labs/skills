@@ -7,7 +7,7 @@ description: |
   the user picks "self-hosted" / "self-host" / "own backend." Also use when
   the user says "I want to host this myself," "no third-party," "data
   residency," or asks how to point Coolhand SDKs at a custom endpoint.
-version: 0.2.2
+version: 0.2.3
 shared_common: true
 ---
 
@@ -58,7 +58,9 @@ authoritative flag reference. Do not guess flags. Command groups:
   `search-logs`, `fetch-log`, `search-templates`, `get-template`, `list-workloads`,
   `get-workload`, `update-workload`.
 - **Capture:** `claude` and `monitor` run a CLI through the Coolhand proxy to
-  capture its LLM calls.
+  capture its LLM calls. `capture-turn` runs from a Claude Code or Copilot agent
+  hook (coolhand-cli 0.13.0+) and sends each finished turn; it takes a public API
+  key only, never the private key. See `/coolhand-capture`.
 - **Agent complaint box:** `wildcard` (aliases `complaint-box`, `report-blocker`).
 - **Claude session tooling:** `analyze-claude-sessions`, `map-claude-projects`,
   `sync-skills`, `upload-client-file`, `search-referenced-files`,

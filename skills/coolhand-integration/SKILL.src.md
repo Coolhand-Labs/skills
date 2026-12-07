@@ -9,7 +9,7 @@ description: |
   key flow. Also use when the user types /coolhand-setup, or asks what they
   need (API keys, database tables, endpoints, env vars, or capture of their
   local Claude Code and Copilot skills) before anything is installed.
-version: 0.5.0
+version: 0.5.1
 shared_common: true
 ---
 
