@@ -20,7 +20,7 @@ Run `/feedback-collection` in any project and the planner skill will:
 
 `/coolhand-triage` (`/coolhand:coolhand-triage` in the plugin) lets the coding agent that has your repository open go through the Coolhand optimizations that apply to it: assign the ones worth doing, implement one as a pull request, or dismiss the rest with a reason code. It never merges or pushes to the default branch. It needs `coolhand-cli` 0.15.0 or later (the triage commands, including `--repo-auto`) and the Coolhand server's optimization assignment and repository-mapping API.
 
-`/wildcard-tool` is also available as a standalone skill: skill consults on adding a wildcard "complaint box" tool to any agentic project so silent agent failures become visible. See [Your AI Agent Has Notes](https://michael.carroll.io/talks/2026/your-ai-agent-has-notes) for the background on why this matters and how to act on what the tool surfaces.
+`/wildcard-tool` is also available as a standalone skill: it consults on adding a wildcard "complaint box" tool to any agentic project so silent agent failures become visible. See [Your AI Agent Has Notes](https://michael.carroll.io/talks/2026/your-ai-agent-has-notes) for the background on why this matters and how to act on what the tool surfaces.
 
 The plugin is one install — all seven skills load together.
 

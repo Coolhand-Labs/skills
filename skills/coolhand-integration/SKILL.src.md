@@ -9,7 +9,7 @@ description: |
   key flow. Also use when the user types /coolhand-setup, or asks what they
   need (API keys, database tables, endpoints, env vars, or capture of their
   local Claude Code and Copilot skills) before anything is installed.
-version: 0.5.0
+version: 0.5.2
 shared_common: true
 ---
 
@@ -134,7 +134,7 @@ Implementation details (auto-monitoring entry points, configuration syntax) drif
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-ruby/main/README.md
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-js/main/README.md (only if active UI was approved)
 
-If a fetch fails, fall back to https://coolhandlabs.com/docs.
+If a fetch fails, fall back to https://coolhandlabs.com/docs.md (the markdown API reference; it is large, so search it for what you need rather than reading all of it).
 
 ## Phase B: Install the server SDK
 
