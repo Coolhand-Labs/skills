@@ -39,7 +39,9 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For the raw API reference, use `https://coolhandlabs.com/docs`.
+fetch that. For the raw API reference, use `https://coolhandlabs.com/docs.md` (the
+markdown version; it is large, so search it for the endpoint you need rather than
+reading all of it).
 
 ## Using the latest coolhand-cli
 
@@ -60,7 +62,9 @@ authoritative flag reference. Do not guess flags. Command groups:
   `search-logs`, `fetch-log`, `search-templates`, `get-template`, `list-workloads`,
   `get-workload`, `update-workload`.
 - **Capture:** `claude` and `monitor` run a CLI through the Coolhand proxy to
-  capture its LLM calls.
+  capture its LLM calls. `capture-turn` runs from a Claude Code or Copilot agent
+  hook (coolhand-cli 0.13.0+) and sends each finished turn; it takes a public API
+  key only, never the private key. See `/coolhand-capture`.
 - **Agent complaint box:** `wildcard` (aliases `complaint-box`, `report-blocker`).
 - **Claude session tooling:** `analyze-claude-sessions`, `map-claude-projects`,
   `sync-skills`, `upload-client-file`, `search-referenced-files`,
@@ -213,7 +217,7 @@ Implementation details (auto-monitoring entry points, configuration syntax) drif
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-ruby/main/README.md
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-js/main/README.md (only if active UI was approved)
 
-If a fetch fails, fall back to https://coolhandlabs.com/docs.
+If a fetch fails, fall back to https://coolhandlabs.com/docs.md (the markdown API reference; it is large, so search it for what you need rather than reading all of it).
 
 ## Phase B: Install the server SDK
 
