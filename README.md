@@ -22,6 +22,8 @@ Run `/feedback-collection` in any project and the planner skill will:
 
 `/wildcard-tool` is also available as a standalone skill: it consults on adding a wildcard "complaint box" tool to any agentic project so silent agent failures become visible. See [Your AI Agent Has Notes](https://michael.carroll.io/talks/2026/your-ai-agent-has-notes) for the background on why this matters and how to act on what the tool surfaces.
 
+Running Paperclip? [`docs/paperclip.md`](docs/paperclip.md) walks a Paperclip board operator through `coolhand paperclip install`, which delivers Coolhand optimizations to your Paperclip agents as issues for them to triage and implement with `coolhand-triage`. `/coolhand-setup paperclip` points there.
+
 The plugin is one install — all seven skills load together.
 
 It uses the latest SDK documentation from GitHub each time it runs, so recommendations stay current.
@@ -124,6 +126,7 @@ This plugin is open source. You can read exactly what instructions Claude receiv
 - Wildcard-tool consultant: [`skills/wildcard-tool/SKILL.md`](skills/wildcard-tool/SKILL.md)
 - Local skills and sessions capture walkthrough: [`skills/coolhand-capture/SKILL.md`](skills/coolhand-capture/SKILL.md)
 - Optimization triage (evaluate, implement or dismiss): [`skills/coolhand-triage/SKILL.md`](skills/coolhand-triage/SKILL.md)
+- Paperclip setup for the triage flow: [`docs/paperclip.md`](docs/paperclip.md)
 
 ## Issues and feedback
 
