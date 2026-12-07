@@ -9,7 +9,7 @@ description: |
   key flow. Also use when the user types /coolhand-setup, or asks what they
   need (API keys, database tables, endpoints, env vars, or capture of their
   local Claude Code and Copilot skills) before anything is installed.
-version: 0.5.1
+version: 0.5.2
 shared_common: true
 ---
 
@@ -39,7 +39,9 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For the raw API reference, use `https://coolhandlabs.com/docs`.
+fetch that. For the raw API reference, use `https://coolhandlabs.com/docs.md` (the
+markdown version; it is large, so search it for the endpoint you need rather than
+reading all of it).
 
 ## Using the latest coolhand-cli
 
@@ -193,7 +195,7 @@ Implementation details (auto-monitoring entry points, configuration syntax) drif
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-ruby/main/README.md
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-js/main/README.md (only if active UI was approved)
 
-If a fetch fails, fall back to https://coolhandlabs.com/docs.
+If a fetch fails, fall back to https://coolhandlabs.com/docs.md (the markdown API reference; it is large, so search it for what you need rather than reading all of it).
 
 ## Phase B: Install the server SDK
 

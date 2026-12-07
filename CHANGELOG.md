@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Point agents at `https://coolhandlabs.com/docs.md` for the raw API reference (issue #44).** The shared Help Center section in `skills/shared/common.md`, the `coolhand-integration` fetch fallback and the `self-hosted-feedback` canonical-API pointer now use the markdown API reference instead of the Redoc page at `/docs`, which renders its endpoint documentation in the browser: the visible text in the page HTML is only the navigation and introduction, and the full spec is an unrendered JSON blob inside a roughly 675 KB page. The `common.md` and `coolhand-integration` pointers now say the markdown file is large and to search it for the endpoint needed rather than read all of it; the `self-hosted-feedback` pointer just names the URL, since `common.md` already says it a few lines earlier in that skill. The OpenAPI snapshot refresh steps in `self-hosted-feedback` and `bin/refresh-openapi-snapshot` are deliberately unchanged. Bumps `coolhand-capture` to 0.1.2, `coolhand-integration` to 0.5.2, `feedback-collection` to 0.2.5, `self-hosted-feedback` to 0.2.4.
+
 ## v0.6.0 — 2026-12-07
 
 - **Maintainer tooling (not shipped in the plugin).** `CLAUDE.md` is renamed `AGENTS.md` (#30), `/loop-review` gains severity tags, reject-with-reason, token estimates and CSV logging (#29), and `/prep-release` and `/finish-release` are added under `.claude/skills/` to triage and merge PRs, cut the changelog and version bump, red-team, open the release PR, then tag and publish (#50). None of this changes what the plugin installs; it is listed so the release record matches what is on `main`.
