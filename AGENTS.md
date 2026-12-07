@@ -9,6 +9,11 @@ This file captures conventions Claude should follow when editing this repo.
 ├── .claude-plugin/
 │   ├── plugin.json              # Claude Code plugin manifest
 │   └── marketplace.json         # Single-plugin marketplace manifest
+├── .claude/
+│   ├── commands/loop-review.md  # Maintainer: review → fix → repeat loop (not shipped in the plugin)
+│   └── skills/                  # Maintainer release skills (not shipped in the plugin)
+│       ├── prep-release/        # /prep-release: triage + merge PRs, changelog, version bump, red-team, release PR
+│       └── finish-release/      # /finish-release: merge the release PR, tag, GitHub release notes
 ├── .github/workflows/
 │   ├── build-skills.yml         # CI: runs bin/build-skills --check on skill-source PRs
 │   ├── validate-patterns.yml    # CI: runs bin/validate-patterns on PRs
@@ -214,10 +219,16 @@ When writing skill instructions that involve an operation the `coolhand` CLI cou
 
 ## Versioning and CHANGELOG
 
-- `plugin.json` and `marketplace.json` always track together — bump both in the same commit whenever the plugin is released.
-- Each `SKILL.md` `version` field bumps only when that skill's content changes. Skills whose content is unchanged do not get a version bump even when the plugin version advances.
-- Every change touching SKILL.md, the YAML schema, the validator, or the plugin manifests gets a CHANGELOG entry under `## Unreleased`. Cut a version section from `Unreleased` when publishing.
+Do not edit `CHANGELOG.md`, the manifests' `version`, or a skill's `version` field on feature/fix branches or in PRs. The `/prep-release` skill (`.claude/skills/prep-release/`) is the sole owner of all three: it writes changelog entries for what is actually shipping and bumps versions once, at release time. Per-PR edits to these files cause merge conflicts across concurrent branches for no benefit, since the entries are rewritten from the final set of merged PRs anyway. `/finish-release` then merges the release PR, tags it and publishes the GitHub release.
+
+What `/prep-release` maintains, for reference:
+
+- `plugin.json` and `marketplace.json` always track together — both are bumped in the same commit.
+- Each `SKILL.src.md` `version` field bumps only when that skill's content changes. Skills whose content is unchanged do not get a version bump even when the plugin version advances.
+- Every change touching a `SKILL.src.md`, the YAML schema, a validator, or the plugin manifests gets a CHANGELOG entry, with a `## vX.Y.Z — date` heading per release and an empty `## Unreleased` above it.
 - CHANGELOG entries lead with the change, then a brief why. Mirror the style in `CHANGELOG.md`'s existing entries.
+
+Release skills live in `.claude/skills/` (maintainer tooling, not shipped in the plugin); the plugin's own skills live in `skills/`.
 
 ## Commits and PRs
 
