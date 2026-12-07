@@ -43,11 +43,13 @@ What each capability needs (the CLI prints its own help; `coolhand help <command
 | Live capture hooks (`capture-turn`) | 0.13.0 |
 | Skill patterns (`--skill 'acme-*'`) for `--agent copilot` | 0.13.1 |
 | Skill patterns for `--agent claude` (a plugin-wide hook) | 0.13.2 |
+| `|` alternatives in `--skill` (`'qa-*|skill-for-qas'`), either agent | 0.13.3 |
 
-Feature-detect everything newer instead of assuming a version:
+Feature-detect everything newer than the table instead of assuming a version:
 
 - Scheduling: `coolhand help schedule` succeeds.
-- `|` alternatives in `--skill`: the text of `coolhand help capture-turn` mentions joining alternatives with `|`.
+
+If the version is unclear (for example an `npx` run or a fork), the text of `coolhand help capture-turn` mentioning alternatives joined with `|` also confirms `|` support.
 
 If a capability the user wants is missing, say which release adds it and offer to upgrade. Never describe an unavailable command as if it were installed.
 
@@ -106,7 +108,7 @@ Do the options one at a time. Each one ends with its Phase 5 test before the nex
 
 ### A. Live capture of skill runs
 
-1. **Pick the skills with a pattern.** `--skill` takes a name, a prefix pattern ending in `*` (`'acme-*'`), or, when Phase 0 detected it, alternatives joined with `|` (`'qa-*|skill-for-qas'`). It matches the skill's own name (its folder name; on Copilot also its `name:`), not the plugin name. List the actual skill names and propose the narrowest pattern that covers them; show which skills it would and would not capture. `'*'` captures every skill a person runs on the machine, including their personal ones: use it only if the user explicitly agrees. Always quote the whole value in single quotes, because an unquoted `*` is expanded by the shell and an unquoted `|` starts a pipeline.
+1. **Pick the skills with a pattern.** `--skill` takes a name, a prefix pattern ending in `*` (`'acme-*'`), or, on `coolhand-cli` 0.13.3 or later (Phase 0), alternatives joined with `|` (`'qa-*|skill-for-qas'`; the pattern rules are in `https://raw.githubusercontent.com/Coolhand-Labs/coolhand-cli/main/docs/hook-capture.md`). It matches the skill's own name (its folder name; on Copilot also its `name:`), not the plugin name. List the actual skill names and propose the narrowest pattern that covers them; show which skills it would and would not capture. `'*'` captures every skill a person runs on the machine, including their personal ones: use it only if the user explicitly agrees. Always quote the whole value in single quotes, because an unquoted `*` is expanded by the shell and an unquoted `|` starts a pipeline.
 2. **Check the names.** A Claude skill's folder name must equal its `name:` or the skill is silently skipped. Check every skill the pattern covers and report mismatches.
 3. **Choose where the hook lives:**
    - **A plugin used from Claude Code and Copilot (recommended for a library).** Add `hooks/hooks.json` at the plugin root (merge into an existing hooks file instead of replacing it). Two `Stop` entries, one per agent; both agents load this one file, and each command ignores the other agent's sessions, so nothing is sent twice. This layout was verified with Claude Code and the Copilot CLI; a live VS Code chat is still untested.
