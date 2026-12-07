@@ -7,7 +7,7 @@ description: |
   the user picks "self-hosted" / "self-host" / "own backend." Also use when
   the user says "I want to host this myself," "no third-party," "data
   residency," or asks how to point Coolhand SDKs at a custom endpoint.
-version: 0.2.3
+version: 0.2.4
 shared_common: true
 ---
 
@@ -37,7 +37,9 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For the raw API reference, use `https://coolhandlabs.com/docs`.
+fetch that. For the raw API reference, use `https://coolhandlabs.com/docs.md` (the
+markdown version; it is large, so search it for the endpoint you need rather than
+reading all of it).
 
 ## Using the latest coolhand-cli
 
@@ -79,7 +81,7 @@ This skill assumes:
 - The user explicitly chose self-hosted at the planner's Phase 5 dispatch.
 - The user's project has a database (Phase B re-checks; if not, route back to managed).
 
-The canonical Coolhand v2 API is documented at https://coolhandlabs.com/docs. A focused summary lives in this skill's `references/api-spec.md`, with the underlying OpenAPI spec snapshotted at `references/coolhand-openapi-v2.json` and metadata (timestamp + hash) at `references/coolhand-openapi-v2.meta.json`.
+The canonical Coolhand v2 API is documented at https://coolhandlabs.com/docs.md (the markdown version; it is large, so search it for the endpoint you need rather than reading all of it). A focused summary lives in this skill's `references/api-spec.md`, with the underlying OpenAPI spec snapshotted at `references/coolhand-openapi-v2.json` and metadata (timestamp + hash) at `references/coolhand-openapi-v2.meta.json`.
 
 ## Important caveat — read first
 

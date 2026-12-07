@@ -7,7 +7,7 @@ description: |
   /feedback-collection. Also use when the user mentions Coolhand,
   COOLHAND_API_KEY, coolhand-js, coolhand-node, coolhand-python, or coolhand-ruby.
 user_invocable: true
-version: 0.2.4
+version: 0.2.5
 shared_common: true
 ---
 
@@ -37,7 +37,9 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For the raw API reference, use `https://coolhandlabs.com/docs`.
+fetch that. For the raw API reference, use `https://coolhandlabs.com/docs.md` (the
+markdown version; it is large, so search it for the endpoint you need rather than
+reading all of it).
 
 ## Using the latest coolhand-cli
 
