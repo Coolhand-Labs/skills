@@ -127,7 +127,7 @@ Do not run Phases A–G or invoke `self-hosted-feedback` from Setup mode; both n
 
 **Offer the triage nudge (optional; Claude Code only).** Skip this if the user is not using Claude Code. After the hand-off, ask once whether the user wants developers on this repository to be told when Coolhand optimizations apply to it:
 
-> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there is nothing to show, when a developer has no key, or when they are offline. To keep its answer current, a background process sends this repository's git remote address (credentials removed) to Coolhand, at most every 15 minutes. Turn it on for this repo?"
+> "Coolhand can add one line to the start of each Claude Code session in this repository when optimizations apply to it, pointing at `/coolhand-triage`. It shows nothing when there is nothing to show, when a developer has no key, or when Coolhand cannot be reached. To keep its answer current, a background process sends this repository's git remote address (credentials removed) to Coolhand, at most every 15 minutes. Turn it on for this repo?"
 
 If the user declines, stop. If they accept:
 
