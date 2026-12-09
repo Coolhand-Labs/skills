@@ -18,10 +18,10 @@ The loop only moves work between Coolhand and Paperclip. Merging is always a per
 ## Prerequisites
 
 - **Node.js and the `coolhand` CLI on the machine that runs Paperclip**, installed globally (`npm install -g coolhand-cli`) and available to the user that runs Paperclip. The routine runs the CLI by its absolute path, so a one-off `npx` run does not work.
-- **A board operator** to run the install. Creating agents, secrets and routines is a board-only action in Paperclip, so an agent cannot do it for you. On a default local Paperclip (`local_trusted`, loopback only) you need no credential. On any other deployment, create a board key with `paperclipai auth login` and export it as `COOLHAND_PAPERCLIP_BOARD_KEY` for the install command.
+- **A board operator** to run the install. Creating agents and secrets is a board-only action in Paperclip, so an agent cannot do it for you. On a default local Paperclip (`local_trusted`, loopback only) you need no credential. On any other deployment, create a board key with `paperclipai auth login` and export it as `COOLHAND_PAPERCLIP_BOARD_KEY` for the install command. Do not use `PAPERCLIP_API_KEY` for it: inside an agent run that name holds the run token.
 - **A Coolhand private key**, from `coolhand login --scope private` (you approve it in the browser).
 - **A lead agent** in Paperclip that has repository access and can open pull requests, such as your engineering lead. The `coolhand-triage` skill is attached to it. See [The lead agent's credential](#the-lead-agents-credential) for how it reaches Coolhand.
-- **A project only people you trust can write to.** The heartbeat counts an issue as Coolhand's if Coolhand's agent created it, or if a person created it in this project, so anyone who can create issues there can cause pull requests, completions or dismissals to be recorded in Coolhand. Use an open project, not a private one (the heartbeat cannot read the issues of a private project), and keep write access to it to people you trust.
+- **A project only people you trust can write to.** The heartbeat counts an issue as Coolhand's if Coolhand's agent created it, or if a person created it in this project, and it takes a pull request link from the newest comment on such an issue whoever wrote the comment, so anyone who can create issues or comment on them there can cause pull requests, completions or dismissals to be recorded in Coolhand. Use an open project, not a private one (the heartbeat cannot read the issues of a private project), and keep write access to it to people you trust.
 - **A tested Paperclip version.** The install was tested against Paperclip `2026.1023.0`. Any other version stops with an error before anything changes, unless you pass `--allow-untested-version` and accept that it is untested.
 
 ### Keep the key out of the server's environment
@@ -52,16 +52,16 @@ Other flags you may need:
 
 | Flag | Meaning |
 |---|---|
-| `--paperclip-url URL` | Paperclip server. Default `http://127.0.0.1:3100`. `http` is accepted only for localhost. |
+| `--paperclip-url URL` | Paperclip server. Default `http://127.0.0.1:3100`, or the URL from a previous install. `http` is accepted only for localhost. |
 | `--company ID\|NAME` | Company to install into. Optional when the server has only one. |
 | `--project ID\|NAME` | Project for the routine and its issues. Default: an open project named "Coolhand optimizations". Use an open project, not a private one. |
-| `--skill NAME` | Skill to import from `Coolhand-Labs/skills` (repeatable; replaces the default, `coolhand-triage`). |
+| `--skill NAME` | Skill to import from `Coolhand-Labs/skills` (repeatable; replaces the default, `coolhand-triage`). Paperclip's import scan rejects some skills (see [Limits to know about](#limits-to-know-about)); `coolhand-capture` is one of them today ([Coolhand-Labs/skills#46](https://github.com/Coolhand-Labs/skills/issues/46)). |
 | `--client-id ID` | Which stored Coolhand client's private key to use. |
 | `--adopt` | Take over a routine and a secret that already have the Coolhand names but were not created by install (see [Objects install did not create](#objects-install-did-not-create)). It sets the routine's project and assignee to this install, replaces the secret's value with your Coolhand private key, and marks both as managed. Not allowed with `--uninstall`. |
 | `--allow-untested-version` | Continue on a Paperclip version outside the tested range. |
 | `--json` | Machine-readable output. |
 
-Re-running the install is safe (repeat the flags you installed with: leaving out `--bind-key-to-lead` removes the lead's key): it updates anything that drifted (for example after you move or upgrade the CLI or Node) and creates nothing twice. If your company requires board approval for new agents, approve the Coolhand agent in Paperclip before the routine can run.
+Re-running the install is safe (repeat the flags you installed with: leaving out `--bind-key-to-lead` removes the lead's key): it updates anything that drifted (for example after you move or upgrade the CLI or Node) and creates nothing twice. Every run does write a new version of the secret, because Paperclip cannot return the stored value to compare with. If your company requires board approval for new agents, approve the Coolhand agent in Paperclip before the routine can run.
 
 ### What the install creates
 
@@ -70,17 +70,17 @@ Re-running the install is safe (repeat the flags you installed with: leaving out
 - an open project named "Coolhand optimizations", unless you named one;
 - the `coolhand-triage` skill imported from `Coolhand-Labs/skills` and attached to the lead agent. Paperclip pins the commit at import time, so the skill does not change under you; update it explicitly in Paperclip when you want a newer version;
 - a routine, "Coolhand optimization sync", assigned to the Coolhand agent, with a daily schedule at 09:00 in the host's time zone (and the webhook trigger if you asked for it);
-- a small settings file at `~/.coolhand/paperclip.json` (ids and the daily cap; no credentials);
+- a small settings file at `~/.coolhand/paperclip.json` (ids, the daily cap and a few other settings; no credentials);
 - with `--bind-key-to-lead` only, a reference to the same secret in the lead agent's environment as `COOLHAND_PRIVATE_KEY`.
 
 ### Objects install did not create
 
-The secret and the routine carry a `Managed-By: coolhand-cli` line in their description, and the agent carries the same mark in its metadata. Install and uninstall act only on objects with the mark, because a name is not proof that Coolhand created something.
+The secret and the routine carry a `Managed-By: coolhand-cli` line in their description, and the agent carries a `managed_by: coolhand-cli` mark in its metadata. Install and uninstall act only on objects with the mark, because a name is not proof that Coolhand created something.
 
 - **Install refuses** a secret with the key `coolhand_private_key`, or a routine titled "Coolhand optimization sync", that already exists without the mark, before it writes anything. Rename or remove it in Paperclip and run install again, or pass `--adopt`. Likewise it will not create its agent while an unmanaged agent named "Coolhand" exists.
 - **`--adopt`** takes over the one such routine and the one such secret. It sets the routine's project and assignee to this install, **replaces the secret's value** with your Coolhand private key and marks both as managed, so the next install needs no flag. With more than one candidate of a kind, it refuses.
 - **Uninstall touches only marked objects,** or the ones an earlier install recorded (below). Any other routine or secret is reported and left alone.
-- Installs made by an earlier CLI have no mark; they are recognised by the routine id saved in `~/.coolhand/paperclip.json` and by the secret the Coolhand agent is bound to, adopted, and marked on the next install. If `paperclip.json` is gone, an old unmarked routine is refused like any other: use `--adopt`.
+- Installs made by a pre-release build of the CLI have no mark; they are recognised by the routine id saved in `~/.coolhand/paperclip.json` and by the secret the Coolhand agent is bound to, adopted, and marked on the next install. If `paperclip.json` is gone, an old unmarked routine is refused like any other: use `--adopt`.
 
 ### The lead agent's credential
 
@@ -88,8 +88,8 @@ The Coolhand agent holds the key, but the **lead agent** is the one that runs th
 
 | | What it does | Trade-off |
 |---|---|---|
-| `--bind-key-to-lead` | Binds the same Paperclip secret to the lead agent's environment as `COOLHAND_PRIVATE_KEY`, so the lead's commands act as this client. Needs a CLI release newer than 0.15.0, and a lead that runs a local process and takes environment variables (such as `claude_local`); for an `http` or `openclaw_gateway` lead it stops with an error before changing anything. Re-running install without the flag removes the binding, and so does `--uninstall`. | The private key can read everything for the client (logs, feedback, optimizations), and the lead is an LLM agent that can run commands, so the lead can read it. Leave the flag off unless you accept that. |
-| Give the lead a credential for this client by another route | A stored client on the machine that runs the lead (`coolhand login --scope private`). Exporting `COOLHAND_PRIVATE_KEY` in the shell that starts Paperclip also works, but it reaches every process agent, which is why the section above says not to. | The same exposure to the lead. With several stored clients the CLI may pick a different client than this install uses. The triage commands must act as the right client, so check with `coolhand whoami` or pass `--client-id`. |
+| `--bind-key-to-lead` | Binds the same Paperclip secret to the lead agent's environment as `COOLHAND_PRIVATE_KEY`. The CLI uses it only when no client is stored for the user the lead runs as, because a stored client takes precedence (see the second row). Needs a CLI release newer than 0.15.0, and a lead that runs a local process and takes environment variables (such as `claude_local`); for an `http` or `openclaw_gateway` lead it stops with an error before changing anything. Re-running install without the flag removes the binding, and so does `--uninstall`. | The private key can read everything for the client (logs, feedback, optimizations), and the lead is an LLM agent that can run commands, so the lead can read it. Leave the flag off unless you accept that. |
+| Give the lead a credential for this client by another route | A stored client on the machine that runs the lead (`coolhand login --scope private`). Exporting `COOLHAND_PRIVATE_KEY` in the shell that starts Paperclip also works, but it reaches every process agent, which is why the section above says not to. | The same exposure to the lead. A stored client takes precedence over `COOLHAND_PRIVATE_KEY`, and with several stored clients the CLI may pick a different client than this install uses, so this applies to either row. The triage commands must act as the right client: check with `coolhand whoami`. |
 
 This is the client's private key, not a narrower credential: there is no scoped or per-agent key.
 
@@ -101,13 +101,13 @@ The `coolhand login` in the install steps is itself the second route: it leaves 
 
 - **The Coolhand agent on the org chart**, reporting to your lead agent, with a daily routine.
 - **A weekly parent issue**, "Coolhand optimizations — week of <Monday>", created only in weeks when there is something to put in it. Everything below is a child of it.
-- **A triage issue** for the lead agent, listing the optimizations that need a decision (impact, complexity, who they are assigned to). It asks the agent to assign, dismiss or leave each one. New arrivals during the week are added as comments; anything still undecided is listed again the following week.
-- **Implementation issues**, one per assigned optimization, up to the daily cap, highest impact first. The issue description begins with the line `Coolhand-Optimization: <id>`, followed by the optimization's brief (what to change, how to verify it, the expected value), which also ends with that line. The heartbeat finds the issue again by it, and re-reads an issue in full only when the 1,200-character cut in Paperclip's list hides the line (older issues have it only at the end).
+- **A triage issue** for the lead agent, listing the optimizations that need a decision (impact, complexity, who they are assigned to). It asks the agent to assign, dismiss or leave each one. New arrivals during the week are added as comments (or go in a new triage issue if the earlier one is closed); anything still undecided is listed again the following week.
+- **Implementation issues**, one per assigned optimization, up to the daily cap, highest impact first. The issue description begins with the line `Coolhand-Optimization: <id>`, followed by the optimization's brief (what to change, how to verify it, the expected value), which also ends with that line. The heartbeat finds the issue again by it, and re-reads an issue in full only when the 1,200-character cut in Paperclip's list hides the line (older issues have it only at the end). An assigned optimization that already carries a work item link (someone is working on it elsewhere) gets no issue until its assignment goes stale.
 - **Pull requests from your own agents**, in your own repositories, for you to review and merge.
 - **Stale-assignment reminders.** An assignment still unresolved after 7 days is stale, and the heartbeat comments on the related issue (at most once a week per issue) asking the lead agent to review it.
-- **A closed run issue with a summary comment on every routine run (schedule or webhook)**, so runs do not pile up.
+- **A closed run issue with a summary comment on every routine run (schedule or webhook)**, so runs do not pile up. A run started by hand on the agent has no run issue: it creates issues but posts no comments.
 
-The heartbeat also keeps Coolhand in step with what happens in Paperclip: an open issue with a pull request link records that link as the optimization's work item; a done issue with a pull request (unless Paperclip says the pull request was closed unmerged) records the optimization as completed; a cancelled issue dismisses it with the reason `other`. A done issue with no pull request changes nothing in Coolhand; it only becomes a stale reminder once its assignment is 7 days old. Only `https` pull request links are accepted. The heartbeat counts only issues Coolhand's own agent created (or, if a person created one, that sit in the Coolhand project), and ignores a look-alike made by another agent.
+The heartbeat also keeps Coolhand in step with what happens in Paperclip: an open issue with a pull request link (from a pull request work product, or else the newest comment with a link, whoever wrote it) records that link as the optimization's work item, and the claim also records the key's holder as the assignee; a done issue with a pull request (unless Paperclip says the pull request was closed unmerged) records the optimization as completed; a cancelled issue dismisses it with the reason `other`. A done issue with no pull request changes nothing in Coolhand; it only becomes a stale reminder once its assignment is 7 days old. Only `https` pull request links are accepted. The heartbeat counts only issues Coolhand's own agent created (or, if a person created one, that sit in the Coolhand project), and ignores a look-alike made by another agent.
 
 ## How your coding agents use the triage skill
 
@@ -124,17 +124,18 @@ Dismissal reason codes: `not_relevant`, `already_done`, `wrong_analysis`, `insuf
 coolhand paperclip install --uninstall [--company ID|NAME] [--dry-run]
 ```
 
-This removes the routine's triggers, archives the routine, terminates the Coolhand agent and tries to delete it, deletes the secret, removes the lead agent's key binding if `--bind-key-to-lead` added one, and removes the settings file if it belongs to this install. It touches only the routine and secret that install created. Issues it created, the project and the imported skill are left in place. On the tested Paperclip version the agent delete currently fails with a server error ([coolhand-cli#286](https://github.com/Coolhand-Labs/coolhand-cli/issues/286)): the agent stays terminated and inert and uninstall says so. A later install still works. Issues created by the old agent no longer count as Coolhand's own, so assigned optimizations without a pull request link get new implementation issues (within the daily cap); close the old ones.
+This removes the routine's triggers, archives the routine, terminates the Coolhand agent and tries to delete it, deletes the secret, removes the lead agent's key binding if `--bind-key-to-lead` added one, and removes the settings file if it belongs to this install. It touches only the routine and secret that install created. Issues it created, the project and the imported skill are left in place. On the tested Paperclip version the agent delete currently fails with a server error ([coolhand-cli#286](https://github.com/Coolhand-Labs/coolhand-cli/issues/286)): the agent stays terminated and inert and uninstall says so. A later install still works. When it creates a fresh agent, issues created by the old agent no longer count as Coolhand's own, so assigned optimizations without a pull request link get new implementation issues (within the daily cap); close the old ones.
 
 ## Limits to know about
 
+- Each heartbeat pulls at most 50 proposed optimizations; when more are proposed, the rest wait and are neither reconciled nor opened until earlier ones are resolved.
 - Paperclip allows 20 cross-issue writes per run, and the heartbeat counts every write except closing its run issue. When it uses its budget, or its 10 minute timeout is close, it stops, says so in the run comment, and the next heartbeat continues from what already exists.
 - If the run comment says Coolhand rejected the key (a 401), the key in the Paperclip secret is the one to replace: run `coolhand login --scope private`, then run `coolhand paperclip install --lead-agent <your lead>` again with the same flags as before (leaving out `--bind-key-to-lead` removes the lead's key). A stored login on the machine is not what the heartbeat uses.
 - A paused lead agent cannot be assigned work; the heartbeat reports it and tries again next time.
 - Paperclip's static skill scan rejects skills that contain certain command patterns when it imports them. If the install cannot import a skill, it stops and prints Paperclip's reason.
 - One machine tracks one Paperclip company: installing into a second one repoints the saved settings (use `--uninstall --company` to remove the first). Leaving `--webhook` off on a later run does not remove an existing webhook trigger.
 - Attaching the skill to the lead agent depends on that agent's adapter; if Paperclip reports it cannot, the install prints the warning.
-- Not yet covered by testing: a board key against a non-`local_trusted` deployment, Paperclip versions after `2026.1023.0`, and a full loop with a real coding agent (including a lead using a Coolhand key to claim, dismiss or complete). The install, a re-install, uninstall, `--dry-run` and the heartbeat were run against a local Paperclip `2026.1023.0`; stale reminders and the 20-write cap in the heartbeat were not. `--bind-key-to-lead` was not part of those tests; the CLI documentation that describes it reports it tested on a `claude_local` lead.
+- Not yet covered by testing: a board key against a non-`local_trusted` deployment, Paperclip versions after `2026.1023.0`, and a full loop with a real coding agent (including a lead using a Coolhand key to claim, dismiss or complete). The CLI documentation reports the heartbeat run by Paperclip against a local `2026.1023.0` server with a stand-in Coolhand server, so it was not run against the real optimization API from this flow; the paused-agent and write-limit cases are covered only by unit tests with a fake Paperclip. `--bind-key-to-lead` was not part of those tests; the (unreleased) documentation of that flag reports it tested on a `claude_local` lead.
 
 ## Later: a team template
 
