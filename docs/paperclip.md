@@ -20,13 +20,15 @@ The loop only moves work between Coolhand and Paperclip. Merging is always a per
 - **Node.js and the `coolhand` CLI on the machine that runs Paperclip**, installed globally (`npm install -g coolhand-cli`) and available to the user that runs Paperclip. The routine runs the CLI by its absolute path, so a one-off `npx` run does not work.
 - **A board operator** to run the install. Creating agents and secrets is a board-only action in Paperclip, so an agent cannot do it for you. On a default local Paperclip (`local_trusted`, loopback only) you need no credential. On any other deployment, create a board key with `paperclipai auth login` and export it as `COOLHAND_PAPERCLIP_BOARD_KEY` for the install command. Do not use `PAPERCLIP_API_KEY` for it: inside an agent run that name holds the run token.
 - **A Coolhand private key**, from `coolhand login --scope private` (you approve it in the browser).
-- **A lead agent** in Paperclip that has repository access and can open pull requests, such as your engineering lead. The `coolhand-triage` skill is attached to it. See [The lead agent's credential](#the-lead-agents-credential) for how it reaches Coolhand.
+- **A lead agent** in Paperclip that has repository access and can open pull requests, such as your engineering lead. The `coolhand-triage` skill is attached to it. See [The lead agent's credential](#the-lead-agents-credential) for how it reaches Coolhand, and [After the install: attach the repository](#after-the-install-attach-the-repository) for how it gets the code.
 - **A project only people you trust can write to.** The heartbeat counts an issue as Coolhand's if Coolhand's agent created it, or if a person created it in this project, and it takes a pull request link from the newest comment on such an issue whoever wrote the comment, so anyone who can create issues or comment on them there can cause pull requests, completions or dismissals to be recorded in Coolhand. Use an open project, not a private one (the heartbeat cannot read the issues of a private project), and keep write access to it to people you trust.
 - **A tested Paperclip version.** The install was tested against Paperclip `2026.1023.0`. Any other version stops with an error before anything changes, unless you pass `--allow-untested-version` and accept that it is untested.
 
 ### Keep the key out of the server's environment
 
 The install stores your private key as a **Paperclip secret** and injects it only into the Coolhand agent when it runs (and into the lead agent too if you pass `--bind-key-to-lead`; see [The lead agent's credential](#the-lead-agents-credential)). Do **not** also export `COOLHAND_PRIVATE_KEY` (or any other `COOLHAND_*` key) in the shell that starts Paperclip: process agents inherit the server's environment, so every one of them would see it. Anything that runs as the Paperclip server's user can read the stored secret; on a shared server, use an external secret provider in Paperclip rather than its local encrypted store.
+
+This also protects the key you bind to the lead. In a real run (Paperclip `2026.1023.0`, a Claude lead agent, CLI 0.15.0), a Coolhand key exported by the host user's shell startup file was inherited by the Paperclip server and its agents, and the lead's shell tool used that key instead of the one bound to it, so the lead saw another client's optimizations. Remove any `COOLHAND_PRIVATE_KEY`, `COOLHAND_CLIENT_ID` or other `COOLHAND_*` export from the startup files of the user that runs Paperclip (`~/.zshrc`, `~/.zprofile`, `~/.bashrc`, `~/.profile`, or the service's environment file), then restart Paperclip, because a process only receives its environment when it starts. That the host's value won was observed in the run; this guide has not checked how Paperclip merges the two for each adapter. To see what the lead's shell actually has, follow [Check which client the lead acts as](#check-which-client-the-lead-acts-as).
 
 ## Install
 
@@ -54,7 +56,7 @@ Other flags you may need:
 |---|---|
 | `--paperclip-url URL` | Paperclip server. Default `http://127.0.0.1:3100`, or the URL from a previous install. `http` is accepted only for localhost. |
 | `--company ID\|NAME` | Company to install into. Optional when the server has only one. |
-| `--project ID\|NAME` | Project for the routine and its issues. Default: an open project named "Coolhand optimizations". Use an open project, not a private one. |
+| `--project ID\|NAME` | Project for the routine and its issues. Default: an open project named "Coolhand optimizations", which install creates without a workspace (see [After the install: attach the repository](#after-the-install-attach-the-repository)). Use an open project, not a private one; if you name your own, it should already have the repository attached. |
 | `--skill NAME` | Skill to import from `Coolhand-Labs/skills` (repeatable; replaces the default, `coolhand-triage`). Paperclip's import scan rejects some skills (see [Limits to know about](#limits-to-know-about)); `coolhand-capture` is one of them today ([Coolhand-Labs/skills#46](https://github.com/Coolhand-Labs/skills/issues/46)). |
 | `--client-id ID` | Which stored Coolhand client's private key to use. |
 | `--adopt` | Take over a routine and a secret that already have the Coolhand names but were not created by install (see [Objects install did not create](#objects-install-did-not-create)). It sets the routine's project and assignee to this install, replaces the secret's value with your Coolhand private key, and marks both as managed. Not allowed with `--uninstall`. |
@@ -67,11 +69,15 @@ Re-running the install is safe (repeat the flags you installed with: leaving out
 
 - a Paperclip secret holding your Coolhand private key;
 - an agent named "Coolhand" (no model; it only runs the heartbeat command) that reports to the lead agent;
-- an open project named "Coolhand optimizations", unless you named one;
+- an open project named "Coolhand optimizations", unless you named one, or one with that name already exists. It has no workspace: install never creates or attaches one;
 - the `coolhand-triage` skill imported from `Coolhand-Labs/skills` and attached to the lead agent. Paperclip pins the commit at import time, so the skill does not change under you; update it explicitly in Paperclip when you want a newer version;
 - a routine, "Coolhand optimization sync", assigned to the Coolhand agent, with a daily schedule at 09:00 in the host's time zone (and the webhook trigger if you asked for it);
 - a small settings file at `~/.coolhand/paperclip.json` (ids, the daily cap and a few other settings; no credentials);
 - with `--bind-key-to-lead` only, a reference to the same secret in the lead agent's environment as `COOLHAND_PRIVATE_KEY`.
+
+### After the install: attach the repository
+
+Install creates the project with a name, a description and open visibility, and nothing else (the CLI source has no workspace handling, and a project that already exists is reused as it is). In the live run, the lead could not triage or implement until the repository was attached to the project. So after the first install, attach the repository the lead should work in as that project's workspace in Paperclip, or install with `--project` naming a project that already has it. Re-running install leaves an existing project's workspace alone, so you do this once.
 
 ### Objects install did not create
 
@@ -89,13 +95,27 @@ The Coolhand agent holds the key, but the **lead agent** is the one that runs th
 | | What it does | Trade-off |
 |---|---|---|
 | `--bind-key-to-lead` | Binds the same Paperclip secret to the lead agent's environment as `COOLHAND_PRIVATE_KEY`. The CLI uses it only when no client is stored for the user the lead runs as, because a stored client takes precedence (see the second row). Needs a CLI release newer than 0.15.0, and a lead that runs a local process and takes environment variables (such as `claude_local`); for an `http` or `openclaw_gateway` lead it stops with an error before changing anything. Re-running install without the flag removes the binding, and so does `--uninstall`. | The private key can read everything for the client (logs, feedback, optimizations), and the lead is an LLM agent that can run commands, so the lead can read it. Leave the flag off unless you accept that. |
-| Give the lead a credential for this client by another route | A stored client on the machine that runs the lead (`coolhand login --scope private`). Exporting `COOLHAND_PRIVATE_KEY` in the shell that starts Paperclip also works, but it reaches every process agent, which is why the section above says not to. | The same exposure to the lead. A stored client takes precedence over `COOLHAND_PRIVATE_KEY`, and with several stored clients the CLI may pick a different client than this install uses, so this applies to either row. The triage commands must act as the right client: check with `coolhand whoami`. |
+| Give the lead a credential for this client by another route | A stored client on the machine that runs the lead (`coolhand login --scope private`). Exporting `COOLHAND_PRIVATE_KEY` in the shell that starts Paperclip also works, but it reaches every process agent, which is why the section above says not to. | The same exposure to the lead. A stored client takes precedence over `COOLHAND_PRIVATE_KEY`, and with several stored clients the CLI may pick a different client than this install uses, so this applies to either row. The triage commands must act as the right client: see [Check which client the lead acts as](#check-which-client-the-lead-acts-as). |
 
 This is the client's private key, not a narrower credential: there is no scoped or per-agent key.
 
 The `coolhand login` in the install steps is itself the second route: it leaves a stored client in `~/.coolhand` for the user that runs Paperclip, so a lead that runs on the same host as that user can already act as this client even without `--bind-key-to-lead`. If you do not want that, run `coolhand logout --client-id <id>` after the install (log in again before you re-run install).
 
-**Without any key available to it,** the lead agent can still read the brief in its issue and open a pull request. The heartbeat then records the pull request link, and the completion once the issue is done, in Coolhand from the issue's state. What the lead cannot do is claim or dismiss optimizations from the triage issue, so implementation issues appear only for optimizations someone assigns in Coolhand itself; until then the triage issue is the only output. In a Paperclip task there is no browser either, so `coolhand login` cannot be approved there. A lead that was not given a key may also pick up whatever the Paperclip server's shell exported, possibly for a different client.
+**Without any key available to it,** the lead agent can still read the brief in its issue and open a pull request. The heartbeat then records the pull request link, and the completion once the issue is done, in Coolhand from the issue's state. What the lead cannot do is claim or dismiss optimizations from the triage issue, so implementation issues appear only for optimizations someone assigns in Coolhand itself; until then the triage issue is the only output. In a Paperclip task there is no browser either, so `coolhand login` cannot be approved there. A lead that was not given a key may also pick up whatever the Paperclip server's shell exported, possibly for a different client (see [Check which client the lead acts as](#check-which-client-the-lead-acts-as)).
+
+#### Check which client the lead acts as
+
+Three things can make the lead act as a different client than the one this install uses. Work out which applies in the lead's own shell (ask the lead to run these in a task, or run them as the same user with the lead's environment):
+
+- **Variables.** `env | cut -d= -f1 | grep '^COOLHAND_'` lists only the names of the `COOLHAND_*` variables the shell has, never their values. A `COOLHAND_PRIVATE_KEY` there that you did not expect, or a `COOLHAND_CLIENT_ID`, comes from the host (see [Keep the key out of the server's environment](#keep-the-key-out-of-the-servers-environment)); remove it as described there. Do not print the values.
+- **Stored clients.** `coolhand clients` (default marked `*`) and `coolhand whoami` read only the logins stored for that user. They never show an exported key, so a key from the environment is invisible to them. A client listed here is used before `COOLHAND_PRIVATE_KEY`, and the CLI never uses `COOLHAND_PRIVATE_KEY` when `COOLHAND_CLIENT_ID` is set or `--client-id` is passed. A command that uses a stored client prints `Client: <name> (<id>)` on stderr; one that falls back to the key variable prints no such line.
+- **The data itself.** Run `coolhand triage-optimizations --json` and compare the optimization ids with the ones in the triage issue. If they differ, the lead is acting as another client, whatever the checks above showed.
+
+If a stored client is the cause, pick one:
+
+- run the lead with its own empty `COOLHAND_CONFIG_DIR` (set in the lead agent's environment in Paperclip; the directory may be new or empty, and a missing one counts as no logins), so the bound key is the only credential it has;
+- remove the stored logins for the user that runs the lead (`coolhand logout --client-id <id>`; log in again before you re-run install, which reads the stored key);
+- or tell the lead to pass `--client-id <id>` of the right stored client on every command. The triage issue's commands omit it, so this means adding it to the lead's instructions, and it fails if that client is not stored on the lead's machine.
 
 ## What your team will see
 
