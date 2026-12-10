@@ -63,7 +63,7 @@ Prefer the Coolhand MCP tools when they are configured in this session (`triage_
 
 `--repo-auto` uses the git remote of the current directory (`git remote get-url origin`) as the repository. Triage then lists the optimizations matched to this repository plus the ones not yet matched to any repository (each marked `repo_match: unmapped`, shown as "(not yet matched to a repo)"), and leaves out the ones already rejected for this repository. Claim, complete and close with it teach Coolhand which repository an optimization belongs to. With the MCP tools, pass `repo` (the same remote URL, with any `user:token@` part removed first; never print it raw) on `triage_optimizations`, `claim_optimization`, `complete_optimization` and `close_optimization`, and `include_unmapped: true` on `triage_optimizations`. If the CLI does not know the flag, upgrade it rather than running without it. If a command with the flag fails and the CLI says to run it again without it, the server does not support repository mapping yet: report that and stop instead of dropping the flag. If the triage output has `unmapped_supported: false`, unmapped items were left out: say so in your summary.
 
-Dismissal reason codes: `not_relevant`, `already_done`, `wrong_analysis`, `insufficient_context`, `too_risky`, `not_now`, `other`.
+Reason codes for `close-optimization`: `not_relevant`, `already_done`, `wrong_analysis`, `insufficient_context`, `too_risky`, `not_now`, `other`.
 
 With the repo flag (`--repo-auto`, or `repo` on `close_optimization`), `not_relevant` on a `proposed` optimization rejects it for this repository only: it stays `proposed` for the team's other repositories. A close for the whole client is a call without the repo flag, or any reason code other than `not_relevant`. Report the result's `rejected_for_repo` value for a rejection, and do not read `reason_code` or `dismissed_by` from it (a rejection has none). If the result has `status: dismissed` and no `rejected_for_repo`, it is a client-wide close or an older server: report it as dismissed. An older CLI still works but prints "dismissed" for a rejection; go by the JSON's `rejected_for_repo` and `status`, not the printed text.
 
@@ -73,7 +73,7 @@ For background on what optimizations are, how they are produced, or what a score
 
 ## Triage a batch
 
-If the user asked only to look, do steps 1 to 5 as a read-only pass, report what you would decide, and make no assignment, dismissal or completion until they say so.
+If the user asked only to look, do steps 1 to 5 as a read-only pass, report what you would decide, and make no assignment, dismissal, rejection or completion until they say so.
 
 1. **List.** Fetch a batch with the tool above. Report the total available versus the number returned; if more are waiting, offer the next batch. The CLI's `--json` output also carries `stale_ids` (ids whose assignment is stale), `unmapped_ids` (ids not yet matched to a repository) and `guidance` (the stale-assignment review instructions) next to `result`.
 2. **Read every item, stale ones first.** For each item run `get-optimization` and read `agent_instructions` and `assignment`. Handle the items whose `assignment.stale` is true before the rest.
