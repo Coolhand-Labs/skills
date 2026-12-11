@@ -37,9 +37,16 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For the raw API reference, use `https://coolhandlabs.com/docs.md` (the
-markdown version; it is large, so search it for the endpoint you need rather than
-reading all of it).
+fetch that. For an API endpoint, prefer the targeted help article (for example
+`https://coolhandlabs.com/help/list-and-search-optimizations-api.md`), found via
+`help.md` or `https://coolhandlabs.com/llms.txt`: each is small and complete in one
+fetch. Treat `https://coolhandlabs.com/docs.md` (the full markdown API reference) as
+a last resort. It is very large, fetch tools may page and summarize it, and
+summaries have wrongly denied that real endpoints exist. Read it in pages (the
+fetch tool's offset parameter) or download it with `curl` and search it locally,
+looking for the heading of the section you need, not a fixed offset, because
+positions shift as the docs change. Do not use `/docs` to look up endpoints: it is
+an HTML shell with none.
 
 ## Using the latest coolhand-cli
 
@@ -81,7 +88,7 @@ This skill assumes:
 - The user explicitly chose self-hosted at the planner's Phase 5 dispatch.
 - The user's project has a database (Phase B re-checks; if not, route back to managed).
 
-The canonical Coolhand v2 API is documented at https://coolhandlabs.com/docs.md. A focused summary lives in this skill's `references/api-spec.md`, with the underlying OpenAPI spec snapshotted at `references/coolhand-openapi-v2.json` and metadata (timestamp + hash) at `references/coolhand-openapi-v2.meta.json`.
+The canonical Coolhand v2 API is documented at https://coolhandlabs.com/docs.md, but that file is very large, so treat the bundled `references/` snapshot as the primary source and fetch `docs.md` only as a last resort. A focused summary lives in this skill's `references/api-spec.md`, with the underlying OpenAPI spec snapshotted at `references/coolhand-openapi-v2.json` and metadata (timestamp + hash) at `references/coolhand-openapi-v2.meta.json`.
 
 ## Important caveat — read first
 

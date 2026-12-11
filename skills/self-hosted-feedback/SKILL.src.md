@@ -20,7 +20,7 @@ This skill assumes:
 - The user explicitly chose self-hosted at the planner's Phase 5 dispatch.
 - The user's project has a database (Phase B re-checks; if not, route back to managed).
 
-The canonical Coolhand v2 API is documented at https://coolhandlabs.com/docs.md. A focused summary lives in this skill's `references/api-spec.md`, with the underlying OpenAPI spec snapshotted at `references/coolhand-openapi-v2.json` and metadata (timestamp + hash) at `references/coolhand-openapi-v2.meta.json`.
+The canonical Coolhand v2 API is documented at https://coolhandlabs.com/docs.md, but that file is very large, so treat the bundled `references/` snapshot as the primary source and fetch `docs.md` only as a last resort. A focused summary lives in this skill's `references/api-spec.md`, with the underlying OpenAPI spec snapshotted at `references/coolhand-openapi-v2.json` and metadata (timestamp + hash) at `references/coolhand-openapi-v2.meta.json`.
 
 ## Important caveat — read first
 
