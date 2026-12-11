@@ -15,7 +15,7 @@ description: |
   for writing or editing optimizations.
 user_invocable: true
 argument-hint: "[optimization id]"
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Coolhand Triage (evaluate, implement or dismiss optimizations)

@@ -1,6 +1,6 @@
 {
   "name": "coolhand",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Coolhand skills for AI/LLM product teams: human feedback collection, self-hosted feedback backends, agent-side wildcard tools, capture of your own Claude Code and Copilot skill runs, and triage of Coolhand optimizations",
   "author": {
     "name": "Coolhand Labs",
