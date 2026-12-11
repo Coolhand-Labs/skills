@@ -15,19 +15,60 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 
-# Validates detection-pattern YAML files for the feedback-collection skill.
+# Validates detection-pattern YAML files for the feedback-collection skill, and
+# scans the shipped skill text for patterns that skill importers with a static
+# scan (for example Paperclip's) reject: inline interpreter one-liners, shell
+# -c strings, eval, and a download piped into a shell.
 #
 # Usage:
-#   bin/validate-patterns                # validate every patterns file
-#   bin/validate-patterns path/to/file   # validate a specific file (one or more)
+#   bin/validate-patterns                # validate every patterns file and scan every skill text file
+#   bin/validate-patterns path/to/file   # check specific files (*.yml are validated, anything else is scanned)
 #   bin/validate-patterns --self-test    # run built-in fixture assertions
 #
 # Exits 0 if all files / assertions pass, 1 otherwise.
 
 require "yaml"
 require "tmpdir"
+require "fileutils"
 
-PATTERNS_DIR = File.expand_path("../skills/feedback-collection/detection-patterns", __dir__)
+SKILLS_DIR = File.expand_path("../skills", __dir__)
+PATTERNS_DIR = File.join(SKILLS_DIR, "feedback-collection", "detection-patterns")
+
+# Patterns a skill importer's static scan is known to reject. Matched line by
+# line against every shipped skill text file, prose and code fences alike.
+# The expressions are written so this file never contains the literal text it
+# forbids (the self-test builds its fixtures by concatenation for the same reason).
+# Known gap: a download and its pipe split across lines are not joined.
+SHELL = "(?<![\\w.-])(?:ba|z|da|k|fi|a)?sh(?![\\w-])"
+FORBIDDEN_TEXT_PATTERNS = [
+  [/\bnode(?:\s+(?:(?:-r|--require|--import|--loader)\s+\S+|-\S+))*\s+(?:-[A-Za-z]*e\b|--eval\b)/, "inline node one-liner (node with -e or --eval)"],
+  [/#{SHELL}(?:\s+(?:-[oO]\s+\S+|-\S+))*\s+-[A-Za-z]*c[A-Za-z]*\b/, "shell command string (a shell run with -c)"],
+  [/\bev[a]l\b/, "the eval command"],
+  [/\b(?:curl|wget)\b.*(?<!\|)\|(?!\|)\s*(?:sudo(?:\s+-\S+)*\s+|(?:\S*\/)?env\s+(?:-\S+\s+)*)?(?:\S*\/)?#{SHELL}/, "download piped into a shell"],
+  [/#{SHELL}\s+<\(\s*(?:curl|wget)\b/, "download run through process substitution"]
+].freeze
+
+# Every file a skill importer would read: built and source SKILL files, the
+# shared prose, and everything under a references/ folder.
+def skill_text_files(root = SKILLS_DIR)
+  files = Dir.glob(File.join(root, "**", "SKILL.md")) +
+          Dir.glob(File.join(root, "**", "SKILL.src.md")) +
+          Dir.glob(File.join(root, "shared", "common.md")) +
+          Dir.glob(File.join(root, "**", "references", "**", "*")).select { |f| File.file?(f) }
+  files.uniq.sort
+end
+
+def scan_text(path)
+  errors = []
+  File.foreach(path, encoding: "UTF-8").with_index(1) do |line, n|
+    line = line.scrub("?")
+    FORBIDDEN_TEXT_PATTERNS.each do |re, label|
+      m = line.match(re)
+      errors << "line #{n}: #{label}: #{m[0].inspect} (reword in prose; skill importers reject this)" if m
+    end
+  end
+  errors
+end
 
 TOP_LEVEL_KEYS = %w[
   version
@@ -226,7 +267,77 @@ def self_test
     end
   end
 
-  total = cases.size
+  # Skill text scan. Fixtures are assembled from pieces so this file never
+  # holds the forbidden text itself.
+  text_cases = [
+    { name: "plain prose", body: "Run `coolhand status` and evaluate the result.\n", expect: :pass },
+    { name: "evaluated and evals", body: "The result is evaluated; evals are fine.\n", expect: :pass },
+    { name: "curl piped to a non-shell", body: "cu" + "rl -fsS example.invalid/i | jq .\n", expect: :pass },
+    { name: "ssh with -c", body: "ss" + "h -c aes128 host\n", expect: :pass },
+    { name: "node one-liner", body: "x\n" + "no" + "de -" + "e \"1\"\n", expect: :fail, match: /line 2: inline node one-liner/ },
+    { name: "node long form", body: "no" + "de --ev" + "al 1\n", expect: :fail, match: /line 1: inline node one-liner/ },
+    { name: "shell -c", body: "ba" + "sh -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "shell -lc", body: "s" + "h -l" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "eval command", body: "ev" + "al \"$(ssh-agent)\"\n", expect: :fail, match: /line 1: the eval command/ },
+    { name: "download piped to shell", body: "cu" + "rl -fsSL example.invalid/i | s" + "h\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped to sudo shell", body: "wg" + "et -qO- example.invalid/i | sudo ba" + "sh\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "shell with separate flags", body: "ba" + "sh --login -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "fish -c", body: "fi" + "sh -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "download piped to pathed shell", body: "cu" + "rl -fsSL example.invalid/i | /bin/s" + "h -s --\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped through env", body: "cu" + "rl -fsSL example.invalid/i | env ba" + "sh\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped via tee", body: "cu" + "rl -fsSL example.invalid/i | tee f | s" + "h\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped to ssh", body: "cu" + "rl -fsS example.invalid/i | ss" + "h host\n", expect: :pass },
+    { name: "download piped to shasum", body: "cu" + "rl -fsS example.invalid/i | sh" + "asum\n", expect: :pass },
+    { name: "script named like a shell", body: "./install." + "sh -c config.yml\n", expect: :pass },
+    { name: "node with a leading flag", body: "no" + "de --no-warnings -" + "e 1\n", expect: :fail, match: /line 1: inline node one-liner/ },
+    { name: "node script with its own -e argument", body: "no" + "de app.js -" + "e 1\n", expect: :pass },
+    { name: "shell -ce", body: "ba" + "sh -c" + "e 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "download or-ed with a shell", body: "cu" + "rl -fsS example.invalid/i || s" + "h\n", expect: :pass },
+    { name: "shell with -o option argument", body: "ba" + "sh -o pipefail -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "node with -r argument", body: "no" + "de -r ts-node/register -" + "e 1\n", expect: :fail, match: /line 1: inline node one-liner/ },
+    { name: "download piped through a pathed env", body: "cu" + "rl -fsSL example.invalid/i | /usr/bin/env ba" + "sh\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "process substitution", body: "ba" + "sh <(cu" + "rl -s example.invalid/i)\n", expect: :fail, match: /line 1: download run through process substitution/ }
+  ]
+
+  Dir.mktmpdir do |dir|
+    text_cases.each_with_index do |c, i|
+      path = File.join(dir, "text_#{i}.md")
+      File.write(path, c[:body])
+      errors = scan_text(path)
+      ok =
+        case c[:expect]
+        when :pass then errors.empty?
+        when :fail then errors.any? { |e| e =~ c[:match] }
+        end
+      if ok
+        passed += 1
+      else
+        failed << { name: "text scan: #{c[:name]}", expected: c[:expect], errors: errors }
+      end
+    end
+
+    # The collector must reach built, source, shared and references files,
+    # and nothing else.
+    tree = {
+      "a/SKILL.md" => true, "a/SKILL.src.md" => true, "shared/common.md" => true,
+      "a/references/x.md" => true, "a/references/sub/y.json" => true, "a/notes.md" => false
+    }
+    root = File.join(dir, "tree")
+    tree.each_key do |rel|
+      full = File.join(root, rel)
+      FileUtils.mkdir_p(File.dirname(full))
+      File.write(full, "x\n")
+    end
+    got = skill_text_files(root).map { |f| f.delete_prefix("#{root}/") }
+    want = tree.select { |_, v| v }.keys.sort
+    if got == want
+      passed += 1
+    else
+      failed << { name: "text scan: file collection", expected: want, errors: got }
+    end
+  end
+
+  total = cases.size + text_cases.size + 1
   if failed.empty?
     puts "OK   self-test (#{passed}/#{total} passed)"
     0
@@ -245,19 +356,19 @@ end
 
 paths =
   if ARGV.empty?
-    Dir.glob(File.join(PATTERNS_DIR, "*.yml")).sort
+    Dir.glob(File.join(PATTERNS_DIR, "*.yml")).sort + skill_text_files
   else
     ARGV
   end
 
 if paths.empty?
-  warn "No YAML files to validate"
+  warn "No files to validate"
   exit 1
 end
 
 failed = false
 paths.each do |path|
-  errors = validate(path)
+  errors = path.end_with?(".yml", ".yaml") ? validate(path) : scan_text(path)
   if errors.empty?
     puts "OK   #{path}"
   else
