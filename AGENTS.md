@@ -238,6 +238,12 @@ What `/prep-release` maintains, for reference:
 
 Release skills live in `.claude/skills/` (maintainer tooling, not shipped in the plugin); the plugin's own skills live in `skills/`.
 
+## README philosophy
+
+`README.md` is the landing page for the plugin, not its manual. It answers four questions: what the plugin does, how to install it, how to use it, and what the skills are. Detailed skill internals (phases, guardrails, per-provider data) stay in each `SKILL.src.md` and the referenced YAML and docs; the README links to them rather than restating them.
+
+**Discoverability.** Write the README description and headings with search and answer-engine discovery (SEO/AEO) in mind, so searches like "Claude Code feedback collection", "LLM feedback plugin", "RLHF Claude Code skill" or "human-in-the-loop AI" surface this repo. Use the plain terms people search for in the opening description and in headings. In any supported-stacks list, use full proper names (pydantic-ai, LangChain, LlamaIndex, and so on) rather than abbreviations.
+
 ## Commits and PRs
 
 - One concern per PR (skill content, schema, validator, manifests). Bundling unrelated changes makes review harder and breaks bisecting.
