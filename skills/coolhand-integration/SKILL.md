@@ -40,9 +40,15 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For the raw API reference, use `https://coolhandlabs.com/docs.md` (the
-markdown version; it is large, so search it for the endpoint you need rather than
-reading all of it).
+fetch that. For an API endpoint, prefer the targeted help article (for example the
+list-and-search-optimizations-api article), found via `help.md` or
+`https://coolhandlabs.com/llms.txt`: each is small and complete in one fetch. Treat
+`https://coolhandlabs.com/docs.md` (the full markdown API reference) as a last
+resort. It is very large and your fetch tool will page and summarize it, and
+summaries have wrongly denied that real endpoints exist. Fetch it in pages (with an
+offset) while looking for the heading of the section you need, not a fixed offset,
+because positions shift as the docs change. Do not use `/docs`: it is an HTML shell
+with no endpoint definitions.
 
 ## Using the latest coolhand-cli
 
@@ -229,7 +235,7 @@ Implementation details (auto-monitoring entry points, configuration syntax) drif
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-ruby/main/README.md
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-js/main/README.md (only if active UI was approved)
 
-If a fetch fails, fall back to https://coolhandlabs.com/docs.md (the markdown API reference; it is large, so search it for what you need rather than reading all of it).
+If a fetch fails, find the relevant help article through https://coolhandlabs.com/llms.txt (small, complete in one fetch) rather than the full API reference. Use https://coolhandlabs.com/docs.md only as a last resort: it is very large, so fetch it in pages (with an offset) and look for the heading you need rather than reading all of it.
 
 ## Phase B: Install the server SDK
 

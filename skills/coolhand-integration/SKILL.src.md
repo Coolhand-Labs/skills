@@ -168,7 +168,7 @@ Implementation details (auto-monitoring entry points, configuration syntax) drif
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-ruby/main/README.md
 - https://raw.githubusercontent.com/Coolhand-Labs/coolhand-js/main/README.md (only if active UI was approved)
 
-If a fetch fails, fall back to https://coolhandlabs.com/docs.md (the markdown API reference; it is large, so search it for what you need rather than reading all of it).
+If a fetch fails, find the relevant help article through https://coolhandlabs.com/llms.txt (small, complete in one fetch) rather than the full API reference. Use https://coolhandlabs.com/docs.md only as a last resort: it is very large, so fetch it in pages (with an offset) and look for the heading you need rather than reading all of it.
 
 ## Phase B: Install the server SDK
 
