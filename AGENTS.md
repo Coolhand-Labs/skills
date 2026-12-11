@@ -179,7 +179,8 @@ bin/check-skill-urls
 
 What agents' fetch tools get from coolhandlabs.com (tested 2026-12-11 with Claude Code's fetch; Copilot's fetch is untested, see issue #47):
 
-- `/docs` is an HTML shell (navigation and intro, no endpoint definitions; the spec is an unrendered script blob). Never point agents at it for API lookups. It answers `Accept: text/markdown` with the same markdown as `/docs.md` and sends a `Link: </docs.md>; rel="alternate"` header, but Claude Code's fetch does not follow the header or send that `Accept`.
+- `/docs` is an HTML shell (navigation and intro, no endpoint definitions; the spec is an unrendered script blob). Never point agents at it for endpoint lookups. The one exception is `self-hosted-feedback`'s opt-in drift check, which reads the embedded spec from that HTML.
+  - It answers `Accept: text/markdown` with the same markdown as `/docs.md` and sends a `Link: </docs.md>; rel="alternate"` header, but Claude Code's fetch neither follows the header nor sends that `Accept`.
 - `/docs.md` is the full API reference, hundreds of KB. Claude Code's fetch pages and summarizes it, and the summaries have wrongly denied that real endpoints exist. Link it only as a last resort, with the instruction to page (offset) and look for a heading, not a fixed offset.
 - Prefer the small targeted `help/*.md` articles, reached via `https://coolhandlabs.com/llms.txt` or `https://coolhandlabs.com/help.md`; each is complete in one fetch.
 - `llms.txt` advertises an OpenAPI YAML at `api-docs/v2/coolhand_api.yaml` under `coolhandlabs.com`. It returns 404, so do not link it. Use the bundled snapshot instead.

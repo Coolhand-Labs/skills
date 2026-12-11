@@ -22,15 +22,16 @@ For questions about how Coolhand behaves (what it records per provider, feedback
 matching, partial/chained feedback, log fields, SDK best practices), do not answer
 from memory. Fetch `https://coolhandlabs.com/help.md`: an index of every article
 with a one-line summary and a per-article `.md` URL. Pick the relevant article and
-fetch that. For an API endpoint, prefer the targeted help article (for example the
-list-and-search-optimizations-api article), found via `help.md` or
-`https://coolhandlabs.com/llms.txt`: each is small and complete in one fetch. Treat
-`https://coolhandlabs.com/docs.md` (the full markdown API reference) as a last
-resort. It is very large and your fetch tool will page and summarize it, and
-summaries have wrongly denied that real endpoints exist. Fetch it in pages (with an
-offset) while looking for the heading of the section you need, not a fixed offset,
-because positions shift as the docs change. Do not use `/docs`: it is an HTML shell
-with no endpoint definitions.
+fetch that. For an API endpoint, prefer the targeted help article (for example
+`https://coolhandlabs.com/help/list-and-search-optimizations-api.md`), found via
+`help.md` or `https://coolhandlabs.com/llms.txt`: each is small and complete in one
+fetch. Treat `https://coolhandlabs.com/docs.md` (the full markdown API reference) as
+a last resort. It is very large, fetch tools may page and summarize it, and
+summaries have wrongly denied that real endpoints exist. Read it in pages (the
+fetch tool's offset parameter) or download it with `curl` and search it locally,
+looking for the heading of the section you need, not a fixed offset, because
+positions shift as the docs change. Do not use `/docs` to look up endpoints: it is
+an HTML shell with none.
 
 ## Using the latest coolhand-cli
 
