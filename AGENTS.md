@@ -16,14 +16,14 @@ This file captures conventions Claude should follow when editing this repo.
 │       └── finish-release/      # /finish-release: merge the release PR, tag, GitHub release notes
 ├── .github/workflows/
 │   ├── build-skills.yml         # CI: runs bin/build-skills --check on skill-source PRs
-│   ├── validate-patterns.yml    # CI: runs bin/validate-patterns on PRs
+│   ├── validate-patterns.yml    # CI: runs bin/validate-patterns on PRs (detection YAML and any skills/** change)
 │   ├── check-skill-urls.yml     # CI: runs bin/check-skill-urls on PRs + weekly cron
 │   ├── check-skill-install.yml  # CI: `skills add . --copy --yes`, asserts every skill's SKILL.md installs (PRs, pushes to main, weekly cron)
 │   └── check-trusted-urls.yml   # CI: runs bin/check-trusted-urls on every PR
 ├── .trusted-urls.yml            # Allowlist of URL prefixes permitted anywhere in repo
 ├── bin/
 │   ├── build-skills             # Ruby stdlib - builds SKILL.md from SKILL.src.md + shared/common.md
-│   ├── validate-patterns        # Ruby stdlib — validates detection YAML
+│   ├── validate-patterns        # Ruby stdlib — validates detection YAML; scans skill text for importer-rejected shell patterns
 │   ├── check-skill-urls         # Bash + curl — verifies every URL in skills/**/*.md is alive
 │   ├── check-trusted-urls       # Ruby stdlib — enforces .trusted-urls.yml across the repo
 │   └── refresh-openapi-snapshot # Python stdlib — refreshes the v2 OpenAPI snapshot; --check mode for runtime drift detection
@@ -123,6 +123,8 @@ Adding or updating LLM provider detection is a YAML edit, not a SKILL.md edit.
 - `request_id_extraction` is a hash keyed by provider; values are hashes mapping language → extraction snippet.
 
 **Required before committing any change to a YAML file under `detection-patterns/`:** run `bin/validate-patterns` and `bin/validate-patterns --self-test`. Both must exit 0. CI runs the same two commands and will block PRs with broken YAML, missing keys, empty patterns, or duplicate entries.
+
+**Skill text scan (importer-rejected patterns).** Besides the YAML schema, `bin/validate-patterns` scans every built `SKILL.md`, every `SKILL.src.md`, `skills/shared/common.md` and every file under `skills/**/references/` and fails, naming the file and line, on patterns that skill importers with a static scan (Paperclip's skill import, for one) refuse to import: `node -e` / `node --eval`, a shell run with `-c` (`bash -c`, `sh -c`), the `eval` command, and a download piped into a shell (`curl ... | sh`, `bash <(curl ...)`). The words "evaluate" / "evaluated" are fine. When a skill needs to describe such a step, describe it in prose or point at a checked-in script instead of an inline one-liner. The check runs in the same `bin/validate-patterns` invocation and the same CI job, which also triggers on any `skills/**` change. Its self-test builds the forbidden fixtures by string concatenation so the script's own source never contains them; keep it that way when adding patterns.
 
 **When to add a provider:** any new LLM provider that has a Python, Node, or Ruby SDK and a public REST API. List import patterns for every language with a first-party SDK; list inference call methods that are stable across SDK versions; list the HTTP host (without scheme) for direct-HTTP detection.
 
