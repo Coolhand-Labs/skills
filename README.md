@@ -134,6 +134,10 @@ Found a bug or have a suggestion for this skill? [Open an issue](https://github.
 
 If the skill surfaces a problem with one of the Coolhand SDKs, it will offer to help you draft a sanitized issue report for the appropriate repository.
 
+## About Coolhand Labs
+
+Coolhand Labs builds human feedback and optimization tooling for AI/LLM applications. Learn more at [coolhandlabs.com](https://coolhandlabs.com).
+
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE).
