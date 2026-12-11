@@ -39,12 +39,12 @@ PATTERNS_DIR = File.join(SKILLS_DIR, "feedback-collection", "detection-patterns"
 # The expressions are written so this file never contains the literal text it
 # forbids (the self-test builds its fixtures by concatenation for the same reason).
 # Known gap: a download and its pipe split across lines are not joined.
-SHELL = "(?<![\\w-])(?:ba|z|da|k|fi|a)?sh"
+SHELL = "(?<![\\w.-])(?:ba|z|da|k|fi|a)?sh(?![\\w-])"
 FORBIDDEN_TEXT_PATTERNS = [
-  [/\bnode\s+(?:-e|--eval)\b/, "inline node one-liner (node with -e or --eval)"],
-  [/#{SHELL}(?:\s+-\S+)*\s+-[A-Za-z]*c\b/, "shell command string (a shell run with -c)"],
+  [/\bnode(?:\s+(?:(?:-r|--require|--import|--loader)\s+\S+|-\S+))*\s+(?:-[A-Za-z]*e\b|--eval\b)/, "inline node one-liner (node with -e or --eval)"],
+  [/#{SHELL}(?:\s+(?:-[oO]\s+\S+|-\S+))*\s+-[A-Za-z]*c[A-Za-z]*\b/, "shell command string (a shell run with -c)"],
   [/\bev[a]l\b/, "the eval command"],
-  [/\b(?:curl|wget)\b.*\|\s*(?:sudo(?:\s+-\S+)*\s+|env\s+(?:-\S+\s+)*)?(?:\S*\/)?#{SHELL}\b/, "download piped into a shell"],
+  [/\b(?:curl|wget)\b.*(?<!\|)\|(?!\|)\s*(?:sudo(?:\s+-\S+)*\s+|(?:\S*\/)?env\s+(?:-\S+\s+)*)?(?:\S*\/)?#{SHELL}/, "download piped into a shell"],
   [/#{SHELL}\s+<\(\s*(?:curl|wget)\b/, "download run through process substitution"]
 ].freeze
 
@@ -288,6 +288,14 @@ def self_test
     { name: "download piped via tee", body: "cu" + "rl -fsSL example.invalid/i | tee f | s" + "h\n", expect: :fail, match: /line 1: download piped into a shell/ },
     { name: "download piped to ssh", body: "cu" + "rl -fsS example.invalid/i | ss" + "h host\n", expect: :pass },
     { name: "download piped to shasum", body: "cu" + "rl -fsS example.invalid/i | sh" + "asum\n", expect: :pass },
+    { name: "script named like a shell", body: "./install." + "sh -c config.yml\n", expect: :pass },
+    { name: "node with a leading flag", body: "no" + "de --no-warnings -" + "e 1\n", expect: :fail, match: /line 1: inline node one-liner/ },
+    { name: "node script with its own -e argument", body: "no" + "de app.js -" + "e 1\n", expect: :pass },
+    { name: "shell -ce", body: "ba" + "sh -c" + "e 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "download or-ed with a shell", body: "cu" + "rl -fsS example.invalid/i || s" + "h\n", expect: :pass },
+    { name: "shell with -o option argument", body: "ba" + "sh -o pipefail -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "node with -r argument", body: "no" + "de -r ts-node/register -" + "e 1\n", expect: :fail, match: /line 1: inline node one-liner/ },
+    { name: "download piped through a pathed env", body: "cu" + "rl -fsSL example.invalid/i | /usr/bin/env ba" + "sh\n", expect: :fail, match: /line 1: download piped into a shell/ },
     { name: "process substitution", body: "ba" + "sh <(cu" + "rl -s example.invalid/i)\n", expect: :fail, match: /line 1: download run through process substitution/ }
   ]
 
