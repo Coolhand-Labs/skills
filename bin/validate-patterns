@@ -38,13 +38,14 @@ PATTERNS_DIR = File.join(SKILLS_DIR, "feedback-collection", "detection-patterns"
 # line against every shipped skill text file, prose and code fences alike.
 # The expressions are written so this file never contains the literal text it
 # forbids (the self-test builds its fixtures by concatenation for the same reason).
-SHELL_NAMES = "(?:ba|z|da|k)?sh"
+# Known gap: a download and its pipe split across lines are not joined.
+SHELL = "(?<![\\w-])(?:ba|z|da|k|fi|a)?sh"
 FORBIDDEN_TEXT_PATTERNS = [
-  [/\bnode\s+(?:-e|--eval)\b/, "inline interpreter one-liner (node with -e or --eval)"],
-  [/\b#{SHELL_NAMES}\s+-[A-Za-z]*c\b/, "shell command string (a shell run with -c)"],
+  [/\bnode\s+(?:-e|--eval)\b/, "inline node one-liner (node with -e or --eval)"],
+  [/#{SHELL}(?:\s+-\S+)*\s+-[A-Za-z]*c\b/, "shell command string (a shell run with -c)"],
   [/\bev[a]l\b/, "the eval command"],
-  [/\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?#{SHELL_NAMES}\b/, "download piped into a shell"],
-  [/\b#{SHELL_NAMES}\s+<\(\s*(?:curl|wget)\b/, "download run through process substitution"]
+  [/\b(?:curl|wget)\b.*\|\s*(?:sudo(?:\s+-\S+)*\s+|env\s+(?:-\S+\s+)*)?(?:\S*\/)?#{SHELL}\b/, "download piped into a shell"],
+  [/#{SHELL}\s+<\(\s*(?:curl|wget)\b/, "download run through process substitution"]
 ].freeze
 
 # Every file a skill importer would read: built and source SKILL files, the
@@ -273,13 +274,20 @@ def self_test
     { name: "evaluated and evals", body: "The result is evaluated; evals are fine.\n", expect: :pass },
     { name: "curl piped to a non-shell", body: "cu" + "rl -fsS example.invalid/i | jq .\n", expect: :pass },
     { name: "ssh with -c", body: "ss" + "h -c aes128 host\n", expect: :pass },
-    { name: "node one-liner", body: "x\n" + "no" + "de -" + "e \"1\"\n", expect: :fail, match: /line 2: inline interpreter one-liner/ },
-    { name: "node long form", body: "no" + "de --ev" + "al 1\n", expect: :fail, match: /line 1: inline interpreter one-liner/ },
+    { name: "node one-liner", body: "x\n" + "no" + "de -" + "e \"1\"\n", expect: :fail, match: /line 2: inline node one-liner/ },
+    { name: "node long form", body: "no" + "de --ev" + "al 1\n", expect: :fail, match: /line 1: inline node one-liner/ },
     { name: "shell -c", body: "ba" + "sh -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
     { name: "shell -lc", body: "s" + "h -l" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
     { name: "eval command", body: "ev" + "al \"$(ssh-agent)\"\n", expect: :fail, match: /line 1: the eval command/ },
     { name: "download piped to shell", body: "cu" + "rl -fsSL example.invalid/i | s" + "h\n", expect: :fail, match: /line 1: download piped into a shell/ },
     { name: "download piped to sudo shell", body: "wg" + "et -qO- example.invalid/i | sudo ba" + "sh\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "shell with separate flags", body: "ba" + "sh --login -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "fish -c", body: "fi" + "sh -" + "c 'echo hi'\n", expect: :fail, match: /line 1: shell command string/ },
+    { name: "download piped to pathed shell", body: "cu" + "rl -fsSL example.invalid/i | /bin/s" + "h -s --\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped through env", body: "cu" + "rl -fsSL example.invalid/i | env ba" + "sh\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped via tee", body: "cu" + "rl -fsSL example.invalid/i | tee f | s" + "h\n", expect: :fail, match: /line 1: download piped into a shell/ },
+    { name: "download piped to ssh", body: "cu" + "rl -fsS example.invalid/i | ss" + "h host\n", expect: :pass },
+    { name: "download piped to shasum", body: "cu" + "rl -fsS example.invalid/i | sh" + "asum\n", expect: :pass },
     { name: "process substitution", body: "ba" + "sh <(cu" + "rl -s example.invalid/i)\n", expect: :fail, match: /line 1: download run through process substitution/ }
   ]
 
