@@ -10,7 +10,7 @@ description: |
   need (API keys, database tables, endpoints, env vars, or capture of their
   local Claude Code and Copilot skills) before anything is installed. Also use
   when the user asks how to set up Coolhand optimizations in Paperclip.
-version: 0.6.0
+version: 0.6.1
 shared_common: true
 ---
 

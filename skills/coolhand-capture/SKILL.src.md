@@ -10,7 +10,7 @@ description: |
   sync-skills, coolhand schedule, or a "publish-only" or public Coolhand API key
   for a hook.
 user_invocable: true
-version: 0.1.2
+version: 0.1.3
 shared_common: true
 ---
 
